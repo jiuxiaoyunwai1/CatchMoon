@@ -1,0 +1,43 @@
+# 研途 22408 · 绘名的自习室
+
+为数学二、英语二、政治和计算机 408 备考设计的个人学习手账。首页把考研倒计时、今日任务和番茄钟放在一起，方便从一项计划直接开始专注。
+
+![暖色手账界面，展示示例学习计划和番茄钟](previews/desktop.png)
+
+[深色模式](previews/night.png) · [手机界面](previews/mobile.png) · [专注空间](previews/focus.png)
+
+## 画室主题
+
+暖白点阵纸搭配玫瑰棕，夜间可切换成灰紫色。七个页面共用一套彩铅图标，专注时钟里还有绘名的速写头像。
+
+<img src="public/icons/home.png" width="42" alt="学习概览"> <img src="public/icons/plans.png" width="42" alt="每日计划"> <img src="public/icons/books.png" width="42" alt="科目进度"> <img src="public/icons/alarm.png" width="42" alt="番茄钟"> <img src="public/icons/stats.png" width="42" alt="统计"> <img src="public/icons/calendar.png" width="42" alt="日历"> <img src="public/icons/notebook.png" width="42" alt="错题本"> <img src="public/icons/palette.png" width="42" alt="调色板">
+
+[16 枚透明 PNG 图标](public/icons) · [画室插画](public/atelier.webp) · [速写头像](public/ena.webp)
+
+## 本地运行
+
+准备 Node.js 22、npm 和 Python 3，在项目根目录执行以下命令。
+
+```sh
+npm ci
+npm run build
+python3 serve.py --open
+```
+
+默认地址为 `http://127.0.0.1:5180/`。构建后，macOS 用户也可以双击「启动研途.command」。如需让同一可信局域网内的设备打开页面，运行 `python3 serve.py --lan`。各设备的学习数据独立保存。
+
+## 学习记录
+
+首次打开时会显示示例数据，可以在设置中清除。默认初试日期是估算值，请按实际考试安排修改。完成计划只更新任务状态，实际时长可由番茄钟记录，也可在学习统计中补录。
+
+数据保存在浏览器的 localStorage 中，沿用原版研途 22408 的数据格式。使用同一浏览器和同一站点地址时，两版会共用记录。切换版本或清理浏览器数据前，请先在设置中导出 JSON 备份。避免在多个标签页同时编辑同一条记录。当前导入上限为 10 MiB。
+
+## 开发与测试
+
+- `npm run dev` 启动 Vite 开发服务。
+- `npm run build` 检查 TypeScript 并构建静态资源。
+- `npm test` 使用本机 Chrome 和 Playwright 测试构建后的页面。修改源码后请先重新构建，测试会临时使用本机 4190 端口。
+
+## 关于主题
+
+本项目是以《世界计划》东云绘名为灵感的非官方同人学习工具，与游戏官方无关联。主题插画、头像和手绘风图标使用 AI 辅助创作，通用操作图标来自 Lucide。角色及相关商标归各自权利人所有。
