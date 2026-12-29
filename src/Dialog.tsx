@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ChevronRight, CircleCheckBig, Download, LogOut, Trash2, Upload, X } from 'lucide-react'
+import { downloadCalendar, saveDailyTime, validTime } from './daily'
+import { Sketch } from './Sketch'
 import { clearSamples, DuplicateIdError, freshTimer, modes, parseBackup, subjects, uid } from './model'
 import { pages, SubjectSelect, useApp, type DataChange, type Popup } from './ui'
 
@@ -10,7 +12,8 @@ const labels = { plan: '计划', log: '学习记录', mistake: '错题' }
 const reminderColors = { plans: 'blue', checkin: 'orange', review: 'purple' }
 
 export function Dialog({ popup: p }: { popup: Popup }) {
-  const { d, show, update, toast, today, reminders, navigate, exit, failed, rawBackup } = useApp()
+  const { d, show, update, toast, today, reminders, dailyTime, navigate, exit, failed, rawBackup } = useApp()
+  const [time, setTime] = useState(dailyTime || '08:00')
   const ref = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
@@ -63,6 +66,15 @@ export function Dialog({ popup: p }: { popup: Popup }) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
     const get = (k: string) => String(f.get(k) ?? '').trim()
+    if (p.kind === 'daily') {
+      const enabled = f.has('daily')
+      if (enabled && !validTime(time)) return setError('请选择提醒时间')
+      try { saveDailyTime(enabled ? time : '') }
+      catch { return setError('无法保存提醒，请检查浏览器的本地存储权限和可用空间。') }
+      close()
+      toast(enabled ? `已开启每天 ${time} 的站内提醒` : '已关闭每日站内提醒')
+      return
+    }
     if (p.kind === 'exit') return exit()
     if (p.kind === 'confirm') { close(); p.run(); return }
     if (p.kind === 'clear') { save(clearSamples, '已清除示例数据'); return }
@@ -144,6 +156,9 @@ export function Dialog({ popup: p }: { popup: Popup }) {
   } else if (p.kind === 'reminders') {
     title = '学习提醒'
     content = <>
+      <button type="button" className="daily-settings" onClick={() => show({ kind: 'daily' })}>
+        <Sketch name="alarm" /><strong>每日学习提醒</strong><span>{dailyTime || '未开启'}</span><ChevronRight size={16}/>
+      </button>
       {reminders.length ? <div className="reminders">{reminders.map(item => {
         const Icon = pages[item.page][1]
         return <button type="button" key={item.id} onClick={() => navigate(item.page)}>
@@ -151,7 +166,19 @@ export function Dialog({ popup: p }: { popup: Popup }) {
           <span><strong>{item.title}</strong><small>{item.message}</small></span><ChevronRight size={17}/>
         </button>
       })}</div> : <div className="nothing"><CircleCheckBig size={34}/>今天的学习事项都完成了</div>}
-      <p className="muted">提醒仅在 CatchMoon 内显示。请保持页面打开，以便在专注或休息结束时收到提示。</p>
+      <p className="muted">专注和休息结束时会在页面内提示。</p>
+    </>
+  } else if (p.kind === 'daily') {
+    title = '每日学习提醒'
+    content = <>
+      <label className="daily-toggle"><input name="daily" type="checkbox" defaultChecked={!!dailyTime}/>开启每日站内提醒</label>
+      <Field title="提醒时间（本机时间）"><input type="time" value={time} onChange={e => setTime(e.target.value)}/></Field>
+      <p className="muted">每天提醒一次。错过时间后，当天打开或返回页面会补提醒。设置仅保存在当前浏览器。</p>
+      <div className="backup">
+        <h3>关掉网页后也想收到提醒？</h3>
+        <p className="muted">把日历文件导入手机或电脑日历，确认已启用提醒。日历会按上面的时间每天提醒，之后需在日历中单独修改或取消。</p>
+        <button type="button" className="secondary" disabled={!validTime(time)} onClick={() => downloadCalendar(time)}><Download size={16}/>导出日历提醒 (.ics)</button>
+      </div>
     </>
   } else if (p.kind === 'exit') {
     title = '退出 CatchMoon？'; action = '确认退出'

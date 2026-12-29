@@ -15,14 +15,14 @@ export type Popup =
   | { kind: 'log'; item?: Log; date?: string }
   | { kind: 'mistake'; item?: Mistake }
   | { kind: 'topic'; subject: number; index: number }
-  | { kind: 'exam' | 'settings' | 'timer' | 'clear' | 'reminders' | 'exit' }
+  | { kind: 'exam' | 'settings' | 'timer' | 'clear' | 'reminders' | 'daily' | 'exit' }
   | { kind: 'confirm'; title: string; message: string; run: () => void; action?: string; danger?: boolean }
 
 interface AppState {
   d: Data; today: string; now: number; page: Page; update: (change: DataChange) => void
   show: (popup: Popup | null) => void; toast: (message: string) => void; navigate: (page: Page) => void
   startPlan: (plan: Plan) => void; check: (day: string) => void; checkDays: string[]
-  reminders: StudyReminder[]; exit: () => void; failed: boolean; rawBackup: string | null
+  reminders: StudyReminder[]; dailyTime: string; exit: () => void; failed: boolean; rawBackup: string | null
 }
 export const AppContext = createContext<AppState>(null!)
 export const useApp = () => useContext(AppContext)

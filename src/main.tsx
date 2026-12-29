@@ -4,6 +4,7 @@ import { ArrowRight, BookPlus, CalendarDays, ChevronDown, ChevronsUpDown, Circle
 import { AppContext, pages, type DataChange, type Page, type Popup } from './ui'
 import { clock, dayKey, finishTimer, fmt, freshTimer, initial, modes, parseBackup, storageKey, weekday, type Plan } from './model'
 import { emitTimerReminder, pendingReminders } from './reminders'
+import { useDailyReminder } from './daily'
 import Scenery from './Scenery'
 import { Overview, FocusPage, PlansPage, SubjectsPage } from './Study'
 import { CalendarPage, MistakesPage, StatsPage } from './Records'
@@ -37,6 +38,7 @@ function App() {
   const [exited, setExited] = useState(() => {
     try { return sessionStorage.getItem(exitKey) === '1' } catch { return false }
   })
+  const daily = useDailyReminder(exited)
   const [page, setPage] = useState(pageFromHash)
   const [viewKey, setViewKey] = useState(0)
   const [popup, show] = useState<Popup | null>(null)
@@ -159,7 +161,7 @@ function App() {
     </section>
   </main>
 
-  return <AppContext.Provider value={{ d, today, now, checkDays, page, update, navigate, show, toast, startPlan, check, reminders, exit, failed, rawBackup: blocked?.raw ?? null }}>
+  return <AppContext.Provider value={{ d, today, now, checkDays, page, update, navigate, show, toast, startPlan, check, reminders, dailyTime: daily.time, exit, failed, rawBackup: blocked?.raw ?? null }}>
     {menu && <button aria-label="关闭导航" className="shade" onClick={() => setMenu(false)} />}
     <aside className={menu ? 'open' : ''}>
       <button className="brand" onClick={() => navigate('overview')} aria-label="CatchMoon 首页"><Sketch name="palette" /><strong>CatchMoon</strong></button>
@@ -200,6 +202,16 @@ function App() {
       {failed && <div role="alert" className="alert"><CircleAlert size={18}/>{blocked?.raw != null
         ? '本地数据校验失败，原始记录未覆盖。当前更改无法保存，请在设置中导出原始数据，修复后再导入。'
         : '本地存储不可用，当前更改无法保存，请先在设置中导出备份。'}</div>}
+      {daily.banner && <div className="daily-banner">
+        <Sketch name="bell" />
+        <div role="status"><strong>{daily.banner.title}</strong><p>{daily.banner.message}</p></div>
+        <button className="link" onClick={() => {
+          daily.dismiss()
+          if (page === 'plans') setViewKey(key => key + 1)
+          navigate('plans')
+        }}>查看今日计划</button>
+        <button className="icon" aria-label="关闭每日提醒" onClick={daily.dismiss}><X /></button>
+      </div>}
       {active && page !== 'focus' && page !== 'overview' && <button className="timer-strip" onClick={() => navigate('focus')}><Timer size={16}/>{modes[t.mode]}{t.end ? '中' : '已暂停'} · {clock(t.end ? Math.max(0, t.end - now) : t.remaining)}<span>{t.label}</span></button>}
       <View key={viewKey} />
     </div></main>
