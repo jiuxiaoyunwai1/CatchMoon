@@ -58,7 +58,7 @@ export function Dialog({ popup: p }: { popup: Popup }) {
       const data = parseBackup(await file.text())
       show({ kind: 'confirm', title: '恢复备份？', message: `备份中有 ${data.plans.length} 个计划、${data.logs.length} 条学习记录、${data.mistakes.length} 道错题。恢复后会覆盖本机现有数据。`, action: '确认恢复', danger: true, run: () => save(data, '备份已恢复') })
     } catch (err) {
-      setError(err instanceof DuplicateIdError ? `无法读取备份：${err.message}。本机数据未更改。` : '无法读取备份，请选择 CatchMoon 导出的有效 JSON 文件（10 MB 以内）。')
+      setError(err instanceof DuplicateIdError ? `无法读取备份：${err.message}。本机数据未更改。` : '无法读取备份，请选择 CatchMoon的自习室 导出的有效 JSON 文件（10 MB 以内）。')
     }
     if (input.current) input.current.value = ''
   }
@@ -181,7 +181,7 @@ export function Dialog({ popup: p }: { popup: Popup }) {
       </div>
     </>
   } else if (p.kind === 'exit') {
-    title = '退出 CatchMoon？'; action = '确认退出'
+    title = '退出 CatchMoon的自习室？'; action = '确认退出'
     content = <>
       {d.timer.end > 0 && <p>当前{modes[d.timer.mode]}计时将暂停，回来后可以继续。</p>}
       {!failed && <p>学习记录会保留在当前浏览器中。</p>}
