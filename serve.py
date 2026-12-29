@@ -18,7 +18,7 @@ class StaticSite(SimpleHTTPRequestHandler):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='启动研途 22408')
+    parser = argparse.ArgumentParser(description='启动 CatchMoon')
     parser.add_argument('--lan', action='store_true', help='允许可信局域网内的设备打开页面')
     parser.add_argument('--open', action='store_true', help='自动打开浏览器')
     parser.add_argument('--port', type=int, default=5180, help='本地端口，默认 5180')
@@ -33,7 +33,7 @@ def main():
         server = ThreadingHTTPServer((address, port), partial(StaticSite, directory=str(root)))
     except OSError as exc:
         raise SystemExit(f'无法启动：{exc}。如已启动，请打开 {url} 或先停止已有服务。') from exc
-    print(f'研途已启动：{url}  （按 Control+C 停止）', flush=True)
+    print(f'CatchMoon 已启动：{url}  （按 Control+C 停止）', flush=True)
     if args.lan:
         print('局域网共享已启用，仅提供网站静态资源。每台设备分别保存自己的学习记录。')
         for device in ('en0', 'en1'):

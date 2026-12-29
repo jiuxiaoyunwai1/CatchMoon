@@ -71,7 +71,7 @@ h2 .sketch, .header-tools .sketch { width: 26px; height: 26px }
 .metrics .metric i, .reminders .subject-icon { background: transparent }
 .profile img, .companion { border-radius: 50% }
 .companion { width: 19%; position: absolute; top: 14%; left: 40.5%; pointer-events: none }
-.brand strong, h1, .count-label, h2 { font-family: 'Songti SC', 'Noto Serif CJK SC', 'STSong', serif; font-weight: 700 }
+h1, .count-label, h2 { font-family: 'Songti SC', 'Noto Serif CJK SC', 'STSong', serif; font-weight: 700 }
 
 button, input, select, textarea { font: inherit; color: inherit; min-width: 0 }
 button, input, select, textarea, a { touch-action: manipulation }
@@ -105,8 +105,7 @@ h3 { font-size: 15px }
 aside { position: fixed; inset: 0 auto 0 0; width: var(--sidebar); background: var(--surface); border-right: 1px solid var(--line); padding: 0 17px; display: flex; flex-direction: column; overflow-y: auto; z-index: 22 }
 .brand { display: flex; align-items: center; flex: none; height: 94px; justify-content: center; gap: 9px; margin-bottom: 8px }
 .brand img { width: 42px; height: 42px }
-.brand strong { font-size: 24px; letter-spacing: 1px; font-weight: 750 }
-.brand b { font-size: 12px; line-height: 21px; font-weight: 650; background: var(--soft); color: var(--brand); padding: 0 7px; border-radius: 6px; letter-spacing: .2px }
+.brand strong { font: bold 23px Georgia, 'Times New Roman', serif; letter-spacing: -.6px; color: var(--text) }
 nav { display: flex; flex-direction: column; gap: 8px }
 nav .nav-item:nth-child(5) { position: relative; margin-top: 22px }
 nav .nav-item:nth-child(5)::before { content: ''; position: absolute; inset: -16px 10px auto; height: 1px; background: var(--line) }
@@ -394,7 +393,7 @@ form .icon { margin-right: -6px }
   :root { --sidebar: 185px; --gap: 16px; --pad: 20px; --radius: 16px }
   aside { padding: 0 12px }
   .brand { gap: 7px }
-  .brand strong { font-size: 22px }
+  .brand strong { font-size: 21px }
   .brand img { width: 33px }
   .nav-item { padding: 0 16px; gap: 12px }
   .wrap { padding: 0 24px 30px }
@@ -427,7 +426,7 @@ form .icon { margin-right: -6px }
   .nav-item svg { width: 22px; height: 22px }
   .demo svg { width: 18px; height: 18px }
   .profile { padding-inline: 0; justify-content: center }
-  aside:not(.open) :is(.nav-item span, .nav-item small, .profile span, .profile svg, .brand strong, .brand b) { display: none }
+  aside:not(.open) :is(.nav-item span, .nav-item small, .profile span, .profile svg, .brand strong) { display: none }
 }
 @media (min-width: 760px) and (max-width: 1110px) {
   aside:not(.open) .nav-item:not(.demo) span { display: block; font-size: 11px }

@@ -45,7 +45,7 @@ export function Dialog({ popup: p }: { popup: Popup }) {
   function exportData() {
     const url = URL.createObjectURL(new Blob([rawBackup ?? JSON.stringify(d, null, 2)], { type: 'application/json' }))
     const a = document.createElement('a')
-    a.href = url; a.download = `研途-22408-${rawBackup === null ? '' : '原始数据-'}${today}.json`; a.click()
+    a.href = url; a.download = `CatchMoon-${rawBackup === null ? '' : '原始数据-'}${today}.json`; a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   async function importData(file?: File) {
@@ -55,7 +55,7 @@ export function Dialog({ popup: p }: { popup: Popup }) {
       const data = parseBackup(await file.text())
       show({ kind: 'confirm', title: '恢复备份？', message: `备份中有 ${data.plans.length} 个计划、${data.logs.length} 条学习记录、${data.mistakes.length} 道错题。恢复后会覆盖本机现有数据。`, action: '确认恢复', danger: true, run: () => save(data, '备份已恢复') })
     } catch (err) {
-      setError(err instanceof DuplicateIdError ? `无法读取备份：${err.message}。本机数据未更改。` : '无法读取备份，请选择研途导出的有效 JSON 文件（10 MB 以内）。')
+      setError(err instanceof DuplicateIdError ? `无法读取备份：${err.message}。本机数据未更改。` : '无法读取备份，请选择 CatchMoon 导出的有效 JSON 文件（10 MB 以内）。')
     }
     if (input.current) input.current.value = ''
   }
@@ -151,10 +151,10 @@ export function Dialog({ popup: p }: { popup: Popup }) {
           <span><strong>{item.title}</strong><small>{item.message}</small></span><ChevronRight size={17}/>
         </button>
       })}</div> : <div className="nothing"><CircleCheckBig size={34}/>今天的学习事项都完成了</div>}
-      <p className="muted">提醒仅在研途内显示。请保持页面打开，以便在专注或休息结束时收到提示。</p>
+      <p className="muted">提醒仅在 CatchMoon 内显示。请保持页面打开，以便在专注或休息结束时收到提示。</p>
     </>
   } else if (p.kind === 'exit') {
-    title = '退出研途？'; action = '确认退出'
+    title = '退出 CatchMoon？'; action = '确认退出'
     content = <>
       {d.timer.end > 0 && <p>当前{modes[d.timer.mode]}计时将暂停，回来后可以继续。</p>}
       {!failed && <p>学习记录会保留在当前浏览器中。</p>}
