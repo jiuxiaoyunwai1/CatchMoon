@@ -14,7 +14,37 @@
 
 [16 枚透明 PNG 图标](public/icons) · [画室插画](public/atelier.webp) · [速写头像](public/ena.webp)
 
-## 本地运行
+## macOS 原生桌面版（Apple Silicon / M 芯片）
+
+针对 Apple Silicon（M1 / M2 / M3 / M4，macOS 14+）提供轻量原生桌面版（Swift + AppKit + SwiftUI + WKWebView，安装包仅约 2.7 MB），保留全部手账界面、彩铅图标与原版 JSON 备份格式，并新增多项桌面端体验优化：
+
+- **无边框融合窗口与昼夜外观同步**：透明标题栏与浅色暖纸/深色灰紫主题无缝衔接，支持窗口置顶（`⌥⌘T`）与缩放（`⌘+`/`⌘-`/`⌘0`）。
+- **菜单栏实时番茄钟与快捷面板**：专注或休息时在顶部菜单栏实时显示倒计时，点击图标即可控制开始/暂停/重置、查看今日进度与一键打卡；关闭主窗口后自动收起到菜单栏，后台计时与提醒不中断。
+- **独立置顶「专注浮窗」**：支持跨桌面与全屏应用置顶的小巧番茄钟卡片（`⇧⌘F`），边看文献/刷题边计时。
+- **原生系统通知与本地自动备份**：番茄钟结束与每日学习提醒接入 macOS 原生通知中心；数据持久化保存于 `~/Library/Application Support/CatchMoon/`，并自动保留近 7 天滚动备份，导出/导入均调用原生文件对话框。
+- **完整 macOS 快捷键**：`⌘1`~`⌘7` 切换七个页面，`⌘N` 新建计划，`⇧⌘L` 记录时长，`⇧⌘M` 添加错题，`⇧⌘P` 开始/暂停番茄钟，`⇧⌘D` 切换深浅色，`⌘E`/`⌘I` 导出/导入备份，`⌘,` 打开设置。
+
+### 安装与使用
+
+前往本仓库的 [Releases 页面](https://github.com/jiuxiaoyunwai1/CatchMoon/releases) 下载 `CatchMoon-macOS-arm64.dmg`（或便携版 `CatchMoon-macOS-arm64.zip`），将「CatchMoon的自习室.app」拖入「应用程序」即可运行。
+
+> 首次打开未公证的开源应用时，如 macOS 提示无法验证开发者，请在「应用程序」中**右键 → 打开**，或在「系统设置 → 隐私与安全性」中点击「仍要打开」。
+
+### 从源码自行构建（仅 M 芯片）
+
+准备 Xcode 15.3+ / Swift 5.10+（及已构建好的 `dist/` 静态资源）：
+
+```sh
+bash macos/scripts/build-macos-arm64.sh
+```
+
+脚本会强制仅编译 `arm64` 架构、生成 macOS 圆角矩形图标、完成本地签名并输出至 `build/macos-arm64/`（含 `.app`、`.dmg` 与 `.zip`）。运行 Swift 核心单元测试：
+
+```sh
+swift test --package-path macos
+```
+
+## 本地运行（网页版）
 
 准备 Node.js 22、npm 和 Python 3，在项目根目录执行以下命令。
 
