@@ -27,10 +27,10 @@ on:
         type: boolean
         default: false
       release_tag:
-        description: 'Target GitHub Release tag (e.g. v1.1.1)'
+        description: 'Target GitHub Release tag (e.g. v1.1.0)'
         required: false
         type: string
-        default: 'v1.1.1'
+        default: 'v1.1.0'
 
 permissions:
   contents: write
@@ -67,13 +67,20 @@ jobs:
         shell: pwsh
         run: pwsh -File windows/scripts/build-windows-x64.ps1
 
+      - name: Upload Web dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CatchMoon-Web-Dist
+          path: dist/
+          if-no-files-found: error
+
       - name: Upload Windows build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: CatchMoon_Study-Windows-x64
+          name: CatchMoon-Windows-x64
           path: |
-            build/windows-x64/CatchMoon_Study-Windows-x64-Setup.exe
-            build/windows-x64/CatchMoon_Study-Windows-x64-portable.zip
+            build/windows-x64/CatchMoon-Windows-x64-Setup.exe
+            build/windows-x64/CatchMoon-Windows-x64-portable.zip
           if-no-files-found: error
 
       - name: Upload assets to GitHub Release
@@ -83,7 +90,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release upload "${{ inputs.release_tag }}" `
-            build/windows-x64/CatchMoon_Study-Windows-x64-Setup.exe `
-            build/windows-x64/CatchMoon_Study-Windows-x64-portable.zip `
+            build/windows-x64/CatchMoon-Windows-x64-Setup.exe `
+            build/windows-x64/CatchMoon-Windows-x64-portable.zip `
             --clobber
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

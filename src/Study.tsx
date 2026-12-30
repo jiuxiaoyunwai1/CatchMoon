@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowUpRight, CalendarCheck2, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Ellipsis, Maximize2, Minimize2, Pause, Pencil, Play, Plus, RotateCcw, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowUpRight, CalendarCheck2, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Ellipsis, ExternalLink, Maximize2, Minimize2, Pause, Pencil, Play, Plus, RotateCcw, SlidersHorizontal, X } from 'lucide-react'
 import { clock, daysBetween, duration, fmt, freshTimer, local, modes, percent, shift, streak, subjects, sum, weekday, type Plan } from './model'
 import { Meter, Nothing, PanelTitle, SubjectIcon, SubjectSelect, SubjectTag, useApp } from './ui'
 import { Sketch } from './Sketch'
@@ -81,11 +81,14 @@ function Metrics({ plans }: { plans: Plan[] }) {
 function PlanList({ plans, full = false }: { plans: Plan[]; full?: boolean }) {
   const { d, update, startPlan, show } = useApp()
   if (!plans.length) return <Nothing>还没有计划，添加一个学习任务吧</Nothing>
-  return <div className="tasks">{plans.map(p => <div className={'task' + (p.done ? ' complete' : '')} key={p.id}>
+  return <div className="tasks">{plans.map(p => <div className={'task' + (p.done ? ' complete' : '') + (p.links?.length ? ' has-links' : '')} key={p.id}>
     <button className="tick" role="checkbox" aria-checked={p.done} aria-label={p.title} onClick={() => update({ plans: d.plans.map(q => p.id === q.id ? { ...q, done: !q.done } : q) })}>
       <span>{p.done && <Check size={14} strokeWidth={3}/>}</span>
     </button>
-    <button className="task-detail" onClick={() => show({ kind: 'plan', item: p })} title={p.title}><SubjectTag id={p.subject}/><span className="task-name">{p.title}</span></button>
+    <div className="task-body">
+      <button className="task-detail" onClick={() => show({ kind: 'plan', item: p })} title={p.title}><SubjectTag id={p.subject}/><span className="task-name">{p.title}</span></button>
+      {!!p.links?.length && <div className="task-links">{p.links.map((link, i) => <a key={i} className="task-link" href={link.url} target="_blank" rel="noopener noreferrer" title={link.url}><ExternalLink size={12} /><span>{link.label}</span></a>)}</div>}
+    </div>
     <span className="minutes"><Clock3 size={14}/>{p.minutes} 分钟</span>
     <button className="task-play" title="开始专注" aria-label={'专注：' + p.title} onClick={() => startPlan(p)}><Play size={11} fill="currentColor" /></button>
     {full && <button className="icon" aria-label={'编辑：' + p.title} onClick={() => show({ kind: 'plan', item: p })}><Ellipsis size={18} /></button>}

@@ -30,7 +30,8 @@ export function streak(days: string[], today: string) {
 }
 
 interface Entry { id: string; subject: number; date: string; title: string; sample?: boolean }
-export interface Plan extends Entry { minutes: number; done: boolean }
+export interface PlanLink { label: string; url: string }
+export interface Plan extends Entry { minutes: number; done: boolean; links?: PlanLink[] }
 export interface Log extends Entry { minutes: number; focused: boolean }
 export interface Mistake extends Entry { reason: string; solution: string; mastered: boolean }
 export interface Topic { total: number; done: number; sample?: boolean }
@@ -39,6 +40,13 @@ export interface Data {
   version: 1; name: string; exam: string; dark: boolean; estimated: boolean
   plans: Plan[]; logs: Log[]; mistakes: Mistake[]; topics: Topic[][]; checkins: string[]; examples: string[]
   lengths: number[]; timer: Timer; demo: boolean
+}
+export function validLinkUrl(url: unknown): url is string {
+  if (typeof url !== 'string' || url.length < 8 || url.length > 2048 || /[\s\x00-\x1f\x7f]/.test(url)) return false
+  try {
+    const parsed = new URL(url)
+    return (parsed.protocol === 'https:' || parsed.protocol === 'http:') && !!parsed.hostname
+  } catch { return false }
 }
 export const storageKey = 'yantu.22408.v1'
 export const freshTimer = (minutes: number, mode = 0, subject = 0, plan = '', label = ''): Timer =>
@@ -117,10 +125,11 @@ export function parseBackup(text: string): Data {
   const list = (a: unknown[]) => Array.isArray(a) && a.length <= 50000
   const sample = (v?: boolean) => v === undefined || bool(v)
   const entry = (e: Entry) => str(e.id, 80) && !!e.id && num(e.subject, 0, 3) && date(e.date) && str(e.title) && sample(e.sample)
+  const links = (v?: PlanLink[]) => v === undefined || (Array.isArray(v) && v.length <= 20 && v.every(item => !!item && str(item.label, 80) && !!item.label.trim() && validLinkUrl(item.url)))
   const t = d.timer
   if (d.version !== 1 || !str(d.name, 16) || !date(d.exam) || ![d.estimated, d.dark, d.demo].every(bool) ||
     ![d.logs, d.plans, d.mistakes, d.examples, d.checkins, d.topics, d.lengths].every(list) ||
-    !d.plans.every(p => entry(p) && num(p.minutes, 1) && bool(p.done)) ||
+    !d.plans.every(p => entry(p) && num(p.minutes, 1) && bool(p.done) && links(p.links)) ||
     !d.logs.every(l => entry(l) && num(l.minutes, 1) && bool(l.focused)) ||
     !d.mistakes.every(m => entry(m) && str(m.reason) && str(m.solution) && bool(m.mastered)) ||
     ![...d.examples, ...d.checkins].every(date) || d.topics.length !== 4 || !d.topics.every((g, i) => list(g) && g.length === subjects[i].topics.length && g.every(p => num(p.total, 1, 9999) && num(p.done, 0, p.total) && sample(p.sample))) ||

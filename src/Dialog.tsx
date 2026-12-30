@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { ChevronRight, CircleCheckBig, Download, LogOut, Trash2, Upload, X } from 'lucide-react'
 import { downloadCalendar, saveDailyTime, validTime } from './daily'
 import { Sketch } from './Sketch'
-import { clearSamples, DuplicateIdError, freshTimer, modes, parseBackup, subjects, uid } from './model'
+import { clearSamples, DuplicateIdError, freshTimer, modes, parseBackup, subjects, uid, validLinkUrl, type PlanLink } from './model'
 import { pages, SubjectSelect, useApp, type DataChange, type Popup } from './ui'
 
 function Field({ title, children }: { title: string; children: ReactNode }) {
@@ -48,7 +48,7 @@ export function Dialog({ popup: p }: { popup: Popup }) {
   function exportData() {
     const url = URL.createObjectURL(new Blob([rawBackup ?? JSON.stringify(d, null, 2)], { type: 'application/json' }))
     const a = document.createElement('a')
-    a.href = url; a.download = `CatchMoon_Study-${rawBackup === null ? '' : '原始数据-'}${today}.json`; a.click()
+    a.href = url; a.download = `CatchMoon-${rawBackup === null ? '' : '原始数据-'}${today}.json`; a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   async function importData(file?: File) {
@@ -58,7 +58,7 @@ export function Dialog({ popup: p }: { popup: Popup }) {
       const data = parseBackup(await file.text())
       show({ kind: 'confirm', title: '恢复备份？', message: `备份中有 ${data.plans.length} 个计划、${data.logs.length} 条学习记录、${data.mistakes.length} 道错题。恢复后会覆盖本机现有数据。`, action: '确认恢复', danger: true, run: () => save(data, '备份已恢复') })
     } catch (err) {
-      setError(err instanceof DuplicateIdError ? `无法读取备份：${err.message}。本机数据未更改。` : '无法读取备份，请选择 CatchMoon_Study 导出的有效 JSON 文件（10 MB 以内）。')
+      setError(err instanceof DuplicateIdError ? `无法读取备份：${err.message}。本机数据未更改。` : '无法读取备份，请选择 CatchMoon的自习室 导出的有效 JSON 文件（10 MB 以内）。')
     }
     if (input.current) input.current.value = ''
   }
@@ -98,7 +98,19 @@ export function Dialog({ popup: p }: { popup: Popup }) {
       const entry = { id: p.item?.id ?? uid(), subject: +get('subject'), title: get('title'), date: get('date') }
       if (!entry.title) return setError('请填写内容，不能只输入空格')
       if (p.kind === 'plan') {
-        const plan = { ...entry, done: p.item?.done ?? false, minutes: +get('minutes') }
+        const rawLinks = get('links')
+        const parsedLinks: PlanLink[] = []
+        if (rawLinks) {
+          for (const line of rawLinks.split(/\r?\n/).map(s => s.trim()).filter(Boolean)) {
+            const match = line.match(/^(.*?)\s+(https?:\/\/\S+)$/)
+            const url = match ? match[2] : line
+            if (!validLinkUrl(url)) return setError(`链接格式无效：${line}`)
+            const label = (match ? match[1].trim() : '') || new URL(url).hostname.replace(/^www\./, '')
+            parsedLinks.push({ label: label.slice(0, 80), url })
+          }
+          if (parsedLinks.length > 20) return setError('每项计划最多添加 20 个链接')
+        }
+        const plan = { ...entry, done: p.item?.done ?? false, minutes: +get('minutes'), ...(parsedLinks.length ? { links: parsedLinks } : {}) }
         save({ plans: p.item ? d.plans.map(q => q.id === plan.id ? plan : q) : [plan, ...d.plans],
           ...(d.timer.plan === plan.id ? { timer: { ...d.timer, label: plan.title, subject: plan.subject } } : {}) }, p.item ? '计划已更新' : '计划已添加')
       }
@@ -125,7 +137,12 @@ export function Dialog({ popup: p }: { popup: Popup }) {
         <Field title="错因分析"><textarea name="reason" rows={2} maxLength={5000} placeholder="哪些地方容易出错？" defaultValue={p.item?.reason}/></Field>
         <Field title="正确解法与笔记"><textarea name="solution" rows={4} maxLength={5000} placeholder="记录解题思路和关键步骤" defaultValue={p.item?.solution}/></Field>
       </> : <><Field title={(p.kind === 'plan' ? '预计' : '实际') + '时长（分钟）'}><input type="number" name="minutes" min={1} max={1440} required defaultValue={p.item?.minutes ?? 30}/></Field>
-        {p.kind === 'plan' && <p className="muted">完成计划仅更新任务状态。实际时长可用番茄钟计时，或在学习统计中手动记录。</p>}</>}
+        {p.kind === 'plan' && <>
+          <Field title="关联网址（可选，每行“名称 网址”或直接填网址）">
+            <textarea name="links" rows={2} maxLength={4000} placeholder={'例如：王道数据结构 https://www.bilibili.com/video/...'} defaultValue={p.item?.links?.map(l => `${l.label} ${l.url}`).join('\n') ?? ''}/>
+          </Field>
+          <p className="muted">完成计划仅更新任务状态。实际时长可用番茄钟计时，或在学习统计中手动记录。</p>
+        </>}</>}
     </>
   } else if (p.kind === 'topic') {
     const t = d.topics[p.subject][p.index]
@@ -181,7 +198,7 @@ export function Dialog({ popup: p }: { popup: Popup }) {
       </div>
     </>
   } else if (p.kind === 'exit') {
-    title = '退出 CatchMoon_Study？'; action = '确认退出'
+    title = '退出 CatchMoon的自习室？'; action = '确认退出'
     content = <>
       {d.timer.end > 0 && <p>当前{modes[d.timer.mode]}计时将暂停，回来后可以继续。</p>}
       {!failed && <p>学习记录会保留在当前浏览器中。</p>}

@@ -81,6 +81,9 @@ STAGE_DIR="$(mktemp -d)"
 trap 'rm -rf "${STAGE_DIR}"' EXIT
 mkdir -p "${STAGE_DIR}/Payload"
 cp -R "${APP_PATH}" "${STAGE_DIR}/Payload/${SCHEME}.app"
+if [[ -d "${IOS_DIR}/Resources/zh-Hans.lproj" ]]; then
+  cp -R "${IOS_DIR}/Resources/zh-Hans.lproj" "${STAGE_DIR}/Payload/${SCHEME}.app/"
+fi
 rm -rf "${STAGE_DIR}/Payload/${SCHEME}.app/_CodeSignature"
 
 log "Creating ${IPA_PATH}..."
