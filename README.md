@@ -44,6 +44,30 @@ bash macos/scripts/build-macos-arm64.sh
 swift test --package-path macos
 ```
 
+## Windows 原生桌面版（Windows 10 / 11 x64）
+
+针对 Windows 10 / 11（x64）提供基于 `.NET 8 WPF + Microsoft Edge WebView2` 的原生桌面版（自包含打包，无需预先安装 .NET 运行时），与 macOS 版保持功能对齐：
+
+- **DWM 昼夜标题栏同步**：窗口标题栏与圆角外观自动跟随浅色暖纸 / 深色灰紫主题，支持窗口置顶（`Alt+T`）、全屏（`F11`）与页面缩放（`Ctrl+` / `Ctrl-` / `Ctrl+0`）。
+- **系统托盘实时番茄钟与快捷卡片**：托盘图标实时悬停显示倒计时，左键弹出暖色/深色快捷控制面板（启停/重置番茄钟、今日数据、一键打卡与考研倒计时）；关闭主窗口后自动最小化到托盘，后台计时与每日提醒不中断。
+- **独立置顶「专注浮窗」**：跨窗口置顶的小巧圆角番茄钟卡片（`Ctrl+Shift+F`）。
+- **原生通知、单实例防多开与本地自动备份**：番茄钟与每日学习提醒接入 Windows 托盘通知；数据原子化持久化至 `%APPDATA%\CatchMoon\` 并自动保留近 7 天滚动备份；导入/导出调用系统文件对话框。
+- **完整 Windows 快捷键**：`Ctrl+1`~`Ctrl+7` 切换七个页面，`Ctrl+N` 新建计划，`Ctrl+Shift+L` 记录时长，`Ctrl+Shift+M` 添加错题，`Ctrl+Shift+P` 启停番茄钟，`Ctrl+Shift+D` 切换深浅色，`Ctrl+E`/`Ctrl+I` 导出/导入备份，`Ctrl+,` 打开设置，`Ctrl+R` 打开提醒。
+
+### 安装与构建
+
+前往 [Releases 页面](https://github.com/jiuxiaoyunwai1/CatchMoon/releases) 下载：
+- `CatchMoon-Windows-x64-Setup.exe`（安装向导，自动创建开始菜单与桌面快捷方式）
+- `CatchMoon-Windows-x64-portable.zip`（免安装便携版，解压后直接运行 `CatchMoon的自习室.exe`）
+
+在 Windows 上从源码构建（需 .NET 8 SDK、Node.js 22 及可选 Inno Setup 6）：
+
+```powershell
+npm ci
+npm run build
+pwsh -File windows/scripts/build-windows-x64.ps1
+```
+
 ## 本地运行（网页版）
 
 准备 Node.js 22、npm 和 Python 3，在项目根目录执行以下命令。

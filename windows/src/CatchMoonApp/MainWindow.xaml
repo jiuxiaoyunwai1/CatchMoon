@@ -1,0 +1,48 @@
+<Window x:Class="CatchMoonApp.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="CatchMoon的自习室"
+        Width="1280"
+        Height="840"
+        MinWidth="920"
+        MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanResize"
+        Background="#FBF7F1">
+    <Grid>
+        <wv2:WebView2 x:Name="WebView" />
+
+        <Grid x:Name="LoadingOverlay"
+              Background="#FBF7F1"
+              Panel.ZIndex="10">
+            <StackPanel HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                <TextBlock x:Name="LoadingTitle"
+                           Text="CatchMoon的自习室"
+                           FontSize="20"
+                           FontWeight="SemiBold"
+                           Foreground="#493332"
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,8" />
+                <TextBlock x:Name="LoadingSubtitle"
+                           Text="正在准备你的专属自习室…"
+                           FontSize="13"
+                           Foreground="#785F5B"
+                           HorizontalAlignment="Center" />
+                <Button x:Name="DownloadRuntimeButton"
+                        Content="前往下载 Microsoft Edge WebView2 运行时"
+                        Visibility="Collapsed"
+                        Margin="0,16,0,0"
+                        Padding="18,8"
+                        FontSize="13"
+                        FontWeight="SemiBold"
+                        Foreground="White"
+                        Background="#A95156"
+                        BorderThickness="0"
+                        Cursor="Hand"
+                        Click="DownloadRuntimeButton_Click" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>
