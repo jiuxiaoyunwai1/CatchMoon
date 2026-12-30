@@ -57,6 +57,10 @@ public sealed class DesktopController : IDisposable
     private string _dailyNotifiedDate = string.Empty;
     private bool _isWebReady;
     private bool _isPullingOnReady;
+    private bool _isPushInFlight;
+    private bool _isPullInFlight;
+    private DateTimeOffset _lastPullCheckUtc = DateTimeOffset.MinValue;
+    private int _backgroundSyncTickCount;
     private bool _disposed;
     private string? _pendingCloudPushJson;
     private string? _lastSyncedJson;
@@ -158,7 +162,7 @@ public sealed class DesktopController : IDisposable
 
                 if (CloudConfig.IsConnected)
                 {
-                    _ = PullFromCloudAsync(silent: true, pushIfNoRemote: false);
+                    _ = PullFromCloudAsync(force: true, silent: true, pushIfNoRemote: false, suppressPushDuringPull: true);
                 }
 
                 break;
@@ -375,6 +379,17 @@ public sealed class DesktopController : IDisposable
                 PlayNotificationChime();
             }
         }
+
+        // Periodic 60-second background cloud pull when connected.
+        _backgroundSyncTickCount++;
+        if (_backgroundSyncTickCount >= 60)
+        {
+            _backgroundSyncTickCount = 0;
+            if (CloudConfig.IsConnected)
+            {
+                _ = PullFromCloudAsync(force: false);
+            }
+        }
     }
 
     private void ApplyThemeAcrossWindows(bool dark)
@@ -467,6 +482,21 @@ public sealed class DesktopController : IDisposable
             {
                 Navigate(navigateTo);
             }
+
+            OnForegroundActivated();
+        });
+    }
+
+    public void OnForegroundActivated()
+    {
+        RunOnUiThread(() =>
+        {
+            if (_disposed || !_isWebReady || !CloudConfig.IsConnected)
+            {
+                return;
+            }
+
+            _ = PullFromCloudAsync(force: false);
         });
     }
 
@@ -623,6 +653,11 @@ public sealed class DesktopController : IDisposable
 
         CancelCloudAuth();
 
+        if (!string.Equals(CloudConfig.NormalizedServerUrl, normalized, StringComparison.OrdinalIgnoreCase))
+        {
+            CloudConfig.LastServerUpdatedMs = 0;
+        }
+
         CloudConfig.ServerUrl = normalized;
         TrySafe(() => CloudSyncStore.Save(CloudConfig, Persistence.BaseDirectory));
 
@@ -669,7 +704,7 @@ public sealed class DesktopController : IDisposable
                 CloudStatusMessage = "Passkey 验证成功，正在同步云端数据…";
                 CloudSyncStateChanged?.Invoke();
 
-                await PullFromCloudAsync(silent: false, pushIfNoRemote: true);
+                await PullFromCloudAsync(force: true, silent: false, pushIfNoRemote: true);
             }
             else if (authCts.IsCancellationRequested)
             {
@@ -728,7 +763,7 @@ public sealed class DesktopController : IDisposable
 
     public async Task SyncCloudNowAsync()
     {
-        if (!CloudConfig.IsConnected || IsCloudSyncing)
+        if (!CloudConfig.IsConnected || IsCloudSyncing || _isPullInFlight || _isPushInFlight)
         {
             return;
         }
@@ -742,7 +777,7 @@ public sealed class DesktopController : IDisposable
             return;
         }
 
-        await PullFromCloudAsync(silent: false, pushIfNoRemote: true);
+        await PullFromCloudAsync(force: true, silent: false, pushIfNoRemote: true);
     }
 
     public void OpenCloudWeb()
@@ -771,6 +806,9 @@ public sealed class DesktopController : IDisposable
 
         CloudConfig.Token = string.Empty;
         CloudConfig.LastSyncedAt = 0;
+        CloudConfig.LastServerUpdatedMs = 0;
+        _lastPullCheckUtc = DateTimeOffset.MinValue;
+        _backgroundSyncTickCount = 0;
         TrySafe(() => CloudSyncStore.Save(CloudConfig, Persistence.BaseDirectory));
 
         CloudStatusMessage = "已退出云端登录（本地学习数据已保留）";
@@ -787,6 +825,12 @@ public sealed class DesktopController : IDisposable
     private void OnCloudPushDebounceTick(object? sender, EventArgs e)
     {
         _cloudPushDebounceTimer.Stop();
+        if (_isPushInFlight)
+        {
+            _cloudPushDebounceTimer.Start();
+            return;
+        }
+
         string? payload = _pendingCloudPushJson;
         _pendingCloudPushJson = null;
 
@@ -796,32 +840,47 @@ public sealed class DesktopController : IDisposable
         }
     }
 
-    private async Task PullFromCloudAsync(bool silent, bool pushIfNoRemote)
+    private async Task PullFromCloudAsync(
+        bool force = false,
+        bool silent = true,
+        bool pushIfNoRemote = false,
+        bool suppressPushDuringPull = false)
     {
-        if (!CloudConfig.IsConnected || _disposed)
+        bool hasPendingLocalPush = _cloudPushDebounceTimer.IsEnabled || !string.IsNullOrWhiteSpace(_pendingCloudPushJson);
+        if (!CloudConfig.IsConnected || _disposed || _isPullInFlight || _isPushInFlight || hasPendingLocalPush)
         {
             return;
         }
+
+        DateTimeOffset nowUtc = DateTimeOffset.UtcNow;
+        if (!force && (nowUtc - _lastPullCheckUtc).TotalSeconds < 10)
+        {
+            return;
+        }
+
+        _lastPullCheckUtc = nowUtc;
+        _isPullInFlight = true;
 
         CloudSyncConfig configSnapshot = new()
         {
             ServerUrl = CloudConfig.ServerUrl,
             Token = CloudConfig.Token,
-            LastSyncedAt = CloudConfig.LastSyncedAt
+            LastSyncedAt = CloudConfig.LastSyncedAt,
+            LastServerUpdatedMs = CloudConfig.LastServerUpdatedMs
         };
 
-        if (silent)
+        if (suppressPushDuringPull)
         {
             _isPullingOnReady = true;
         }
 
-        IsCloudSyncing = true;
-        if (!silent)
+        bool showSyncingUi = !silent;
+        if (showSyncingUi)
         {
+            IsCloudSyncing = true;
             CloudStatusMessage = "正在与云端同步…";
+            CloudSyncStateChanged?.Invoke();
         }
-
-        CloudSyncStateChanged?.Invoke();
 
         try
         {
@@ -831,12 +890,31 @@ public sealed class DesktopController : IDisposable
                 return;
             }
 
+            // Do not overwrite local edits that were queued while this background pull was in flight.
+            bool localEditQueuedDuringPull = _isPushInFlight
+                || _cloudPushDebounceTimer.IsEnabled
+                || !string.IsNullOrWhiteSpace(_pendingCloudPushJson);
+            if (!force && localEditQueuedDuringPull)
+            {
+                return;
+            }
+
             switch (result.Status)
             {
                 case CloudPullStatus.Updated when !string.IsNullOrWhiteSpace(result.RawJson):
                 {
+                    if (!CloudSyncClient.ShouldApplyRemote(result.ServerUpdatedMs, CloudConfig.LastServerUpdatedMs, force))
+                    {
+                        break;
+                    }
+
                     string remoteJson = result.RawJson;
                     string? localRaw = Persistence.LoadRawStudyData();
+
+                    if (result.ServerUpdatedMs > CloudConfig.LastServerUpdatedMs)
+                    {
+                        CloudConfig.LastServerUpdatedMs = result.ServerUpdatedMs;
+                    }
 
                     CloudConfig.LastSyncedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                     TrySafe(() => CloudSyncStore.Save(CloudConfig, Persistence.BaseDirectory));
@@ -850,12 +928,21 @@ public sealed class DesktopController : IDisposable
 
                         TrySafe(() => Persistence.SaveRawStudyData(remoteJson));
                         RefreshSnapshotFromDisk();
-                        DispatchToWeb("applyRemoteStudy", remoteJson);
+                        if (_isWebReady)
+                        {
+                            DispatchToWeb("applyRemoteStudy", remoteJson);
+                        }
+
                         CloudStatusMessage = $"已从云端更新（{FormatSyncTimestamp(CloudConfig.LastSyncedAt)}）";
                     }
-                    else
+                    else if (!silent)
                     {
                         CloudStatusMessage = $"云端已是最新（{FormatSyncTimestamp(CloudConfig.LastSyncedAt)}）";
+                    }
+                    else if (CloudStatusMessage.StartsWith("云端同步失败", StringComparison.Ordinal)
+                        || CloudStatusMessage.StartsWith("无法连接", StringComparison.Ordinal))
+                    {
+                        CloudStatusMessage = string.Empty;
                     }
 
                     break;
@@ -868,19 +955,29 @@ public sealed class DesktopController : IDisposable
                         string? localRaw = Persistence.LoadRawStudyData();
                         if (!string.IsNullOrWhiteSpace(localRaw))
                         {
-                            IsCloudSyncing = false;
+                            _isPullInFlight = false;
+                            if (showSyncingUi)
+                            {
+                                IsCloudSyncing = false;
+                            }
+
                             await PushToCloudAsync(localRaw, silent);
                             return;
                         }
                     }
 
-                    CloudStatusMessage = "云端暂无备份数据，编辑后将自动上传";
+                    if (!silent)
+                    {
+                        CloudStatusMessage = "云端暂无备份数据，编辑后将自动上传";
+                    }
+
                     break;
                 }
 
                 case CloudPullStatus.Unauthorized:
                 {
                     CloudConfig.Token = string.Empty;
+                    CloudConfig.LastServerUpdatedMs = 0;
                     TrySafe(() => CloudSyncStore.Save(CloudConfig, Persistence.BaseDirectory));
                     CloudStatusMessage = result.ErrorMessage ?? "云端登录状态已失效，请重新验证";
                     break;
@@ -888,19 +985,28 @@ public sealed class DesktopController : IDisposable
 
                 default:
                 {
-                    CloudStatusMessage = result.ErrorMessage ?? "云端同步失败，请稍后重试";
+                    if (!silent)
+                    {
+                        CloudStatusMessage = result.ErrorMessage ?? "云端同步失败，请稍后重试";
+                    }
+
                     break;
                 }
             }
         }
         finally
         {
-            if (silent)
+            if (suppressPushDuringPull)
             {
                 _isPullingOnReady = false;
             }
 
-            IsCloudSyncing = false;
+            _isPullInFlight = false;
+            if (showSyncingUi)
+            {
+                IsCloudSyncing = false;
+            }
+
             CloudSyncStateChanged?.Invoke();
         }
     }
@@ -916,9 +1022,11 @@ public sealed class DesktopController : IDisposable
         {
             ServerUrl = CloudConfig.ServerUrl,
             Token = CloudConfig.Token,
-            LastSyncedAt = CloudConfig.LastSyncedAt
+            LastSyncedAt = CloudConfig.LastSyncedAt,
+            LastServerUpdatedMs = CloudConfig.LastServerUpdatedMs
         };
 
+        _isPushInFlight = true;
         IsCloudSyncing = true;
         if (!silent)
         {
@@ -929,7 +1037,7 @@ public sealed class DesktopController : IDisposable
 
         try
         {
-            (bool ok, bool unauthorized, string? error) = await CloudSyncClient.PushAsync(
+            (bool ok, bool unauthorized, long updatedMs, string? error) = await CloudSyncClient.PushAsync(
                 configSnapshot,
                 rawJson,
                 _syncCts.Token);
@@ -942,6 +1050,11 @@ public sealed class DesktopController : IDisposable
             if (ok)
             {
                 _lastSyncedJson = rawJson;
+                if (updatedMs > CloudConfig.LastServerUpdatedMs)
+                {
+                    CloudConfig.LastServerUpdatedMs = updatedMs;
+                }
+
                 CloudConfig.LastSyncedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 TrySafe(() => CloudSyncStore.Save(CloudConfig, Persistence.BaseDirectory));
                 CloudStatusMessage = $"已同步至云端（{FormatSyncTimestamp(CloudConfig.LastSyncedAt)}）";
@@ -949,6 +1062,7 @@ public sealed class DesktopController : IDisposable
             else if (unauthorized)
             {
                 CloudConfig.Token = string.Empty;
+                CloudConfig.LastServerUpdatedMs = 0;
                 TrySafe(() => CloudSyncStore.Save(CloudConfig, Persistence.BaseDirectory));
                 CloudStatusMessage = error ?? "云端登录状态已失效，请重新验证";
             }
@@ -959,6 +1073,7 @@ public sealed class DesktopController : IDisposable
         }
         finally
         {
+            _isPushInFlight = false;
             IsCloudSyncing = false;
             CloudSyncStateChanged?.Invoke();
         }

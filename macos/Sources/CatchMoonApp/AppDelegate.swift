@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var floatingTimerPanel: FloatingTimerPanel!
     private var cloudSyncPanel: CloudSyncPanel!
     private var keyEventMonitor: Any?
+    private var appActiveObserver: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NotificationScheduler.shared.configure()
@@ -45,6 +46,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             return event
         }
 
+        appActiveObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                await self?.controller?.pullFromCloud(force: false)
+            }
+        }
+
         webContainer.loadApp()
         mainWindowController.showAndFocus()
     }
@@ -58,6 +69,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if let monitor = keyEventMonitor {
             NSEvent.removeMonitor(monitor)
             keyEventMonitor = nil
+        }
+        if let observer = appActiveObserver {
+            NotificationCenter.default.removeObserver(observer)
+            appActiveObserver = nil
         }
         mainWindowController?.isQuitting = true
         controller?.shutdown()

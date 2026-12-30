@@ -8,11 +8,33 @@ public struct CloudSyncConfig: Codable, Equatable, Sendable {
     public var serverURL: String
     public var token: String
     public var lastSyncedAt: Double
+    public var lastServerUpdatedMs: Int64
 
-    public init(serverURL: String = "", token: String = "", lastSyncedAt: Double = 0) {
+    private enum CodingKeys: String, CodingKey {
+        case serverURL
+        case token
+        case lastSyncedAt
+        case lastServerUpdatedMs
+    }
+
+    public init(
+        serverURL: String = "",
+        token: String = "",
+        lastSyncedAt: Double = 0,
+        lastServerUpdatedMs: Int64 = 0
+    ) {
         self.serverURL = serverURL
         self.token = token
         self.lastSyncedAt = lastSyncedAt
+        self.lastServerUpdatedMs = lastServerUpdatedMs
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.serverURL = try container.decodeIfPresent(String.self, forKey: .serverURL) ?? ""
+        self.token = try container.decodeIfPresent(String.self, forKey: .token) ?? ""
+        self.lastSyncedAt = try container.decodeIfPresent(Double.self, forKey: .lastSyncedAt) ?? 0
+        self.lastServerUpdatedMs = try container.decodeIfPresent(Int64.self, forKey: .lastServerUpdatedMs) ?? 0
     }
 
     public var normalizedServerURL: String {
@@ -608,7 +630,7 @@ public final class LoopbackAuthServer: @unchecked Sendable {
 // MARK: - Cloud Sync Client
 
 public enum CloudSyncResult: Equatable, Sendable {
-    case updated(String)
+    case updated(String, Int64)
     case noRemoteData
     case unauthorized
     case failed(String)
@@ -641,6 +663,21 @@ public enum CloudSyncError: Error, LocalizedError, Equatable, Sendable {
 }
 
 public final class CloudSyncClient {
+    private struct PushResponseBody: Decodable {
+        let updatedMs: Int64?
+    }
+
+    public static func shouldApplyRemote(
+        serverUpdatedMs: Int64,
+        lastServerUpdatedMs: Int64,
+        force: Bool
+    ) -> Bool {
+        if force || serverUpdatedMs <= 0 {
+            return true
+        }
+        return serverUpdatedMs > lastServerUpdatedMs
+    }
+
     public static func pull(
         config: CloudSyncConfig,
         session: URLSession = .shared
@@ -678,7 +715,9 @@ public final class CloudSyncClient {
                 if trimmed.isEmpty {
                     return .noRemoteData
                 }
-                return .updated(raw)
+                let serverUpdatedMs = http.value(forHTTPHeaderField: "X-Sync-Updated-Ms")
+                    .flatMap { Int64($0.trimmingCharacters(in: .whitespacesAndNewlines)) } ?? 0
+                return .updated(raw, serverUpdatedMs)
             default:
                 return .failed("HTTP \(http.statusCode)")
             }
@@ -691,7 +730,7 @@ public final class CloudSyncClient {
         config: CloudSyncConfig,
         rawJSON: String,
         session: URLSession = .shared
-    ) async -> Result<Void, Error> {
+    ) async -> Result<Int64, Error> {
         guard config.isConnected else {
             return .failure(CloudSyncError.notConfigured)
         }
@@ -711,14 +750,15 @@ public final class CloudSyncClient {
         request.httpBody = body
 
         do {
-            let (_, response) = try await session.data(for: request)
+            let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else {
                 return .failure(CloudSyncError.networkError("服务器响应无效"))
             }
 
             switch http.statusCode {
             case 200...299:
-                return .success(())
+                let updatedMs = (try? JSONDecoder().decode(PushResponseBody.self, from: data))?.updatedMs ?? 0
+                return .success(updatedMs)
             case 401:
                 return .failure(CloudSyncError.unauthorized)
             default:

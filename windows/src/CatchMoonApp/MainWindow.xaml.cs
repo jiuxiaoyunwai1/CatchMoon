@@ -34,6 +34,7 @@ public partial class MainWindow : Window
 
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
+        Activated += OnActivated;
         PreviewKeyDown += OnPreviewKeyDown;
         WebView.KeyDown += OnWebViewKeyDown;
     }
@@ -41,6 +42,11 @@ public partial class MainWindow : Window
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
         DwmHelper.ApplyTitleBarTheme(this, _controller.IsDark);
+    }
+
+    private void OnActivated(object? sender, EventArgs e)
+    {
+        _controller.OnForegroundActivated();
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)

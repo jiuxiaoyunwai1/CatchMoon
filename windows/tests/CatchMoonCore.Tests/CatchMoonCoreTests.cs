@@ -509,6 +509,7 @@ public sealed class CatchMoonCoreTests : IDisposable
             ServerUrl = "https://study.example.com/",
             Token = "sample-bearer-token",
             LastSyncedAt = 1_760_000_000,
+            LastServerUpdatedMs = 1_760_000_000_123,
         };
         CloudSyncStore.Save(saved, dir);
 
@@ -518,12 +519,69 @@ public sealed class CatchMoonCoreTests : IDisposable
         Assert.Equal("https://study.example.com", loaded.NormalizedServerUrl);
         Assert.Equal("sample-bearer-token", loaded.Token);
         Assert.Equal(1_760_000_000, loaded.LastSyncedAt);
+        Assert.Equal(1_760_000_000_123, loaded.LastServerUpdatedMs);
         Assert.True(loaded.IsConnected);
 
         // Corrupt JSON falls back cleanly to empty config
         File.WriteAllText(CloudSyncStore.ConfigPath(dir), "{not valid json");
         var fallback = CloudSyncStore.Load(dir);
         Assert.False(fallback.IsConnected);
+    }
+
+    [Fact]
+    public void CloudSyncConfig_BackwardCompatibleDeserialization_DefaultsLastServerUpdatedMsToZero()
+    {
+        var dir = CreateTempSubdir("cloud-sync-legacy");
+        const string legacyJson = """
+        {
+          "serverUrl": "https://study.example.com",
+          "token": "legacy-token",
+          "lastSyncedAt": 1760000000
+        }
+        """;
+
+        var deserialized = JsonSerializer.Deserialize<CloudSyncConfig>(legacyJson);
+        Assert.NotNull(deserialized);
+        Assert.Equal("https://study.example.com", deserialized.ServerUrl);
+        Assert.Equal("legacy-token", deserialized.Token);
+        Assert.Equal(1_760_000_000, deserialized.LastSyncedAt);
+        Assert.Equal(0, deserialized.LastServerUpdatedMs);
+        Assert.True(deserialized.IsConnected);
+
+        File.WriteAllText(CloudSyncStore.ConfigPath(dir), legacyJson);
+        var loaded = CloudSyncStore.Load(dir);
+        Assert.Equal("https://study.example.com", loaded.ServerUrl);
+        Assert.Equal("legacy-token", loaded.Token);
+        Assert.Equal(1_760_000_000, loaded.LastSyncedAt);
+        Assert.Equal(0, loaded.LastServerUpdatedMs);
+    }
+
+    [Theory]
+    // force = true always applies regardless of timestamp ordering
+    [InlineData(0L, 0L, true, true)]
+    [InlineData(0L, 1_000L, true, true)]
+    [InlineData(-1L, 1_000L, true, true)]
+    [InlineData(500L, 1_000L, true, true)]
+    [InlineData(1_000L, 1_000L, true, true)]
+    [InlineData(2_000L, 1_000L, true, true)]
+    // force = false: serverUpdatedMs <= 0 applies (legacy server without timestamp)
+    [InlineData(0L, 0L, false, true)]
+    [InlineData(0L, 1_000L, false, true)]
+    [InlineData(-10L, 1_000L, false, true)]
+    // force = false: older or equal server timestamp is skipped; newer applies
+    [InlineData(500L, 1_000L, false, false)]
+    [InlineData(1_000L, 1_000L, false, false)]
+    [InlineData(1_001L, 1_000L, false, true)]
+    [InlineData(1_000L, 0L, false, true)]
+    public void CloudSyncClient_ShouldApplyRemote_EvaluatesTimestampAndForce(
+        long serverUpdatedMs,
+        long lastServerUpdatedMs,
+        bool force,
+        bool expected)
+    {
+        Assert.Equal(
+            expected,
+            CloudSyncClient.ShouldApplyRemote(serverUpdatedMs, lastServerUpdatedMs, force));
     }
 
     [Fact]

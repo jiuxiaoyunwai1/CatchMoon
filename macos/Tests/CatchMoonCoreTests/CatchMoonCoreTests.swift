@@ -558,7 +558,8 @@ final class CatchMoonCoreTests: XCTestCase {
         let saved = CloudSyncConfig(
             serverURL: "https://study.example.com",
             token: "sample-bearer-token-xyz",
-            lastSyncedAt: 1_767_063_600
+            lastSyncedAt: 1_767_063_600,
+            lastServerUpdatedMs: 1_767_063_600_123
         )
         try CloudSyncStore.save(saved, to: tempDir)
 
@@ -570,6 +571,50 @@ final class CatchMoonCoreTests: XCTestCase {
         let attrs = try FileManager.default.attributesOfItem(atPath: fileURL.path)
         let permissions = (attrs[.posixPermissions] as? NSNumber)?.intValue
         XCTAssertEqual(permissions, 0o600)
+    }
+
+    func testCloudSyncConfigBackwardCompatibleDecodingWithoutLastServerUpdatedMs() throws {
+        // Legacy cloud-sync.json missing lastServerUpdatedMs must decode cleanly with default 0
+        let legacyJSON = """
+        {
+          "lastSyncedAt": 1767063600,
+          "serverURL": "https://study.example.com",
+          "token": "legacy-token-abc"
+        }
+        """
+        let decoded = try JSONDecoder().decode(CloudSyncConfig.self, from: Data(legacyJSON.utf8))
+        XCTAssertEqual(decoded.serverURL, "https://study.example.com")
+        XCTAssertEqual(decoded.token, "legacy-token-abc")
+        XCTAssertEqual(decoded.lastSyncedAt, 1_767_063_600)
+        XCTAssertEqual(decoded.lastServerUpdatedMs, 0)
+
+        // Verify CloudSyncStore.load also handles legacy JSON files on disk
+        let tempDir = try makeTempDirectory()
+        let fileURL = CloudSyncStore.fileURL(in: tempDir)
+        try legacyJSON.write(to: fileURL, atomically: true, encoding: .utf8)
+
+        let loaded = CloudSyncStore.load(from: tempDir)
+        XCTAssertEqual(loaded, decoded)
+    }
+
+    func testCloudSyncClientShouldApplyRemoteCombinations() {
+        // force == true always applies regardless of timestamps
+        XCTAssertTrue(CloudSyncClient.shouldApplyRemote(serverUpdatedMs: 0, lastServerUpdatedMs: 0, force: true))
+        XCTAssertTrue(CloudSyncClient.shouldApplyRemote(serverUpdatedMs: -1, lastServerUpdatedMs: 1000, force: true))
+        XCTAssertTrue(CloudSyncClient.shouldApplyRemote(serverUpdatedMs: 500, lastServerUpdatedMs: 1000, force: true))
+        XCTAssertTrue(CloudSyncClient.shouldApplyRemote(serverUpdatedMs: 1000, lastServerUpdatedMs: 1000, force: true))
+        XCTAssertTrue(CloudSyncClient.shouldApplyRemote(serverUpdatedMs: 1500, lastServerUpdatedMs: 1000, force: true))
+
+        // force == false and serverUpdatedMs <= 0 always applies (legacy/unversioned server response)
+        XCTAssertTrue(CloudSyncClient.shouldApplyRemote(serverUpdatedMs: 0, lastServerUpdatedMs: 0, force: false))
+        XCTAssertTrue(CloudSyncClient.shouldApplyRemote(serverUpdatedMs: 0, lastServerUpdatedMs: 1000, force: false))
+        XCTAssertTrue(CloudSyncClient.shouldApplyRemote(serverUpdatedMs: -50, lastServerUpdatedMs: 1000, force: false))
+
+        // force == false and serverUpdatedMs > 0 applies only when strictly newer
+        XCTAssertTrue(CloudSyncClient.shouldApplyRemote(serverUpdatedMs: 1001, lastServerUpdatedMs: 1000, force: false))
+        XCTAssertTrue(CloudSyncClient.shouldApplyRemote(serverUpdatedMs: 1, lastServerUpdatedMs: 0, force: false))
+        XCTAssertFalse(CloudSyncClient.shouldApplyRemote(serverUpdatedMs: 1000, lastServerUpdatedMs: 1000, force: false))
+        XCTAssertFalse(CloudSyncClient.shouldApplyRemote(serverUpdatedMs: 999, lastServerUpdatedMs: 1000, force: false))
     }
 
     // MARK: - LoopbackAuthServer Tests

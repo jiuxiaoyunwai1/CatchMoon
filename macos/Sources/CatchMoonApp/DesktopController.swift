@@ -110,6 +110,10 @@ final class DesktopController: ObservableObject {
     private var lastSyncedStudyJSON: String?
     private var lastPulledStudyData: StudyData?
     private var suppressPushUntil: Date?
+    private var isPushInFlight: Bool = false
+    private var isPullInFlight: Bool = false
+    private var lastPullCheckAt: Date = .distantPast
+    private var backgroundSyncTickCounter: Int = 0
 
     init(persistence: PersistenceStore = PersistenceStore()) {
         self.persistence = persistence
@@ -204,7 +208,7 @@ final class DesktopController: ObservableObject {
             menuBarController?.updateStatus(snapshot: snapshot)
             if cloudConfig.isConnected {
                 Task { [weak self] in
-                    await self?.pullFromCloud(silent: true)
+                    await self?.pullFromCloud(force: true)
                 }
             }
 
@@ -336,6 +340,16 @@ final class DesktopController: ObservableObject {
         }
 
         menuBarController?.updateStatus(snapshot: snapshot)
+
+        backgroundSyncTickCounter += 1
+        if backgroundSyncTickCounter >= 60 {
+            backgroundSyncTickCounter = 0
+            if cloudConfig.isConnected {
+                Task { [weak self] in
+                    await self?.pullFromCloud(force: false)
+                }
+            }
+        }
     }
 
     private func updateSleepActivity() {
@@ -416,6 +430,11 @@ final class DesktopController: ObservableObject {
         mainWindowController?.showAndFocus()
         if let page {
             navigate(to: page)
+        }
+        if cloudConfig.isConnected {
+            Task { [weak self] in
+                await self?.pullFromCloud(force: false)
+            }
         }
     }
 
@@ -575,7 +594,7 @@ final class DesktopController: ObservableObject {
             NSApp.activate(ignoringOtherApps: true)
             cloudSyncPanel?.showPanel()
             Task { [weak self] in
-                await self?.pullFromCloud(silent: false)
+                await self?.pullFromCloud(force: true, silent: false)
             }
         case .failure(let error):
             cloudStatusText = error.localizedDescription
@@ -595,7 +614,7 @@ final class DesktopController: ObservableObject {
                 await self.pushToCloud(rawJSON: queuedJSON, silent: false)
                 self.isCloudSyncing = false
             } else {
-                await self.pullFromCloud(silent: false)
+                await self.pullFromCloud(force: true, silent: false)
             }
         }
     }
@@ -617,9 +636,12 @@ final class DesktopController: ObservableObject {
         lastSyncedStudyJSON = nil
         lastPulledStudyData = nil
         suppressPushUntil = nil
+        lastPullCheckAt = .distantPast
+        backgroundSyncTickCounter = 0
 
         cloudConfig.token = ""
         cloudConfig.lastSyncedAt = 0
+        cloudConfig.lastServerUpdatedMs = 0
         try? CloudSyncStore.save(cloudConfig, to: persistence.baseDirectory)
         cloudStatusText = "已退出云端登录"
     }
@@ -644,27 +666,66 @@ final class DesktopController: ObservableObject {
         cloudPushTask?.cancel()
         cloudPushTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 900_000_000)
-            guard !Task.isCancelled else { return }
-            await MainActor.run {
-                self?.pendingPushJSON = nil
-            }
-            await self?.pushToCloud(rawJSON: rawJSON, silent: true)
+            guard let self, !Task.isCancelled else { return }
+            self.pendingPushJSON = nil
+            self.cloudPushTask = nil
+            await self.pushToCloud(rawJSON: rawJSON, silent: true)
         }
     }
 
-    func pullFromCloud(silent: Bool = true) async {
+    func pullFromCloud(force: Bool = false, silent: Bool = true) async {
         guard cloudConfig.isConnected else { return }
+        guard !isPullInFlight, !isPushInFlight, cloudPushTask == nil else { return }
+
+        let now = Date()
+        if !force && now.timeIntervalSince(lastPullCheckAt) < 10 {
+            return
+        }
+        lastPullCheckAt = now
+        isPullInFlight = true
+        defer { isPullInFlight = false }
+
         let configSnapshot = cloudConfig
 
         if !silent {
             isCloudSyncing = true
             cloudStatusText = "正在从云端拉取数据…"
         }
+        defer {
+            if !silent {
+                isCloudSyncing = false
+            }
+        }
 
         let result = await CloudSyncClient.pull(config: configSnapshot)
 
+        guard cloudConfig.isConnected, !isPushInFlight, cloudPushTask == nil else {
+            return
+        }
+
         switch result {
-        case .updated(let remoteJSON):
+        case .updated(let remoteJSON, let serverUpdatedMs):
+            if !CloudSyncClient.shouldApplyRemote(
+                serverUpdatedMs: serverUpdatedMs,
+                lastServerUpdatedMs: cloudConfig.lastServerUpdatedMs,
+                force: force
+            ) {
+                if force {
+                    cloudConfig.lastSyncedAt = Date().timeIntervalSince1970
+                    try? CloudSyncStore.save(cloudConfig, to: persistence.baseDirectory)
+                }
+                if !silent {
+                    cloudStatusText = "已与云端保持最新同步"
+                }
+                return
+            }
+
+            if serverUpdatedMs > cloudConfig.lastServerUpdatedMs {
+                cloudConfig.lastServerUpdatedMs = serverUpdatedMs
+            }
+            cloudConfig.lastSyncedAt = Date().timeIntervalSince1970
+            try? CloudSyncStore.save(cloudConfig, to: persistence.baseDirectory)
+
             let localJSON = persistence.loadRawStudyData()
             if remoteJSON != localJSON {
                 try? persistence.saveRawStudyData(remoteJSON)
@@ -676,8 +737,6 @@ final class DesktopController: ObservableObject {
             } else {
                 lastSyncedStudyJSON = remoteJSON
             }
-            cloudConfig.lastSyncedAt = Date().timeIntervalSince1970
-            try? CloudSyncStore.save(cloudConfig, to: persistence.baseDirectory)
             cloudStatusText = silent ? "" : "已与云端保持最新同步"
 
         case .noRemoteData:
@@ -697,20 +756,23 @@ final class DesktopController: ObservableObject {
                 cloudStatusText = "同步失败：\(message)"
             }
         }
-
-        if !silent {
-            isCloudSyncing = false
-        }
     }
 
     func pushToCloud(rawJSON: String, silent: Bool = true) async {
         guard cloudConfig.isConnected else { return }
         let configSnapshot = cloudConfig
+        isPushInFlight = true
+        defer { isPushInFlight = false }
 
         let result = await CloudSyncClient.push(config: configSnapshot, rawJSON: rawJSON)
+        guard cloudConfig.isConnected else { return }
+
         switch result {
-        case .success:
+        case .success(let updatedMs):
             lastSyncedStudyJSON = rawJSON
+            if updatedMs > cloudConfig.lastServerUpdatedMs {
+                cloudConfig.lastServerUpdatedMs = updatedMs
+            }
             cloudConfig.lastSyncedAt = Date().timeIntervalSince1970
             try? CloudSyncStore.save(cloudConfig, to: persistence.baseDirectory)
             if !silent {

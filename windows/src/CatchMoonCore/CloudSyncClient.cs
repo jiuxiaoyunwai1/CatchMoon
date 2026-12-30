@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
@@ -18,6 +19,9 @@ public sealed class CloudSyncConfig
 
     [JsonPropertyName("lastSyncedAt")]
     public double LastSyncedAt { get; set; } = 0;
+
+    [JsonPropertyName("lastServerUpdatedMs")]
+    public long LastServerUpdatedMs { get; set; } = 0;
 
     [JsonIgnore]
     public string NormalizedServerUrl
@@ -531,7 +535,8 @@ public enum CloudPullStatus
 public sealed record CloudPullResult(
     CloudPullStatus Status,
     string? RawJson = null,
-    string? ErrorMessage = null);
+    string? ErrorMessage = null,
+    long ServerUpdatedMs = 0);
 
 public static class CloudSyncClient
 {
@@ -539,6 +544,9 @@ public static class CloudSyncClient
     {
         Timeout = TimeSpan.FromSeconds(20),
     };
+
+    public static bool ShouldApplyRemote(long serverUpdatedMs, long lastServerUpdatedMs, bool force) =>
+        force || serverUpdatedMs <= 0 || serverUpdatedMs > lastServerUpdatedMs;
 
     public static async Task<CloudPullResult> PullAsync(CloudSyncConfig config, CancellationToken ct = default)
     {
@@ -576,8 +584,9 @@ public static class CloudSyncClient
                     ErrorMessage: $"云端拉取失败（HTTP {(int)response.StatusCode}）");
             }
 
+            var serverUpdatedMs = TryParseServerUpdatedMsHeader(response);
             var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-            return ExtractStudyJsonFromSyncBody(body);
+            return ExtractStudyJsonFromSyncBody(body, serverUpdatedMs);
         }
         catch (FormatException)
         {
@@ -601,19 +610,19 @@ public static class CloudSyncClient
         }
     }
 
-    public static async Task<(bool Ok, bool Unauthorized, string? Error)> PushAsync(
+    public static async Task<(bool Ok, bool Unauthorized, long UpdatedMs, string? Error)> PushAsync(
         CloudSyncConfig config,
         string rawJson,
         CancellationToken ct = default)
     {
         if (config is null || !config.IsConnected)
         {
-            return (false, false, "尚未配置云端同步");
+            return (false, false, 0L, "尚未配置云端同步");
         }
 
         if (string.IsNullOrWhiteSpace(rawJson))
         {
-            return (false, false, "本地暂无可同步的学习数据");
+            return (false, false, 0L, "本地暂无可同步的学习数据");
         }
 
         var token = config.Token.Trim();
@@ -631,39 +640,118 @@ public static class CloudSyncClient
 
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             {
-                return (false, true, "云端登录状态已失效，请重新验证");
+                return (false, true, 0L, "云端登录状态已失效，请重新验证");
             }
 
             if (!response.IsSuccessStatusCode)
             {
-                return (false, false, $"云端上传失败（HTTP {(int)response.StatusCode}）");
+                return (false, false, 0L, $"云端上传失败（HTTP {(int)response.StatusCode}）");
             }
 
-            return (true, false, null);
+            long updatedMs = 0;
+            try
+            {
+                var responseBody = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+                updatedMs = ExtractUpdatedMsFromPushBody(responseBody);
+            }
+            catch
+            {
+                // Ignore response body read/parse errors after a successful push.
+            }
+
+            return (true, false, updatedMs, null);
         }
         catch (FormatException)
         {
-            return (false, true, "云端令牌格式无效，请重新验证");
+            return (false, true, 0L, "云端令牌格式无效，请重新验证");
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            return (false, false, "已取消上传请求");
+            return (false, false, 0L, "已取消上传请求");
         }
         catch (TaskCanceledException)
         {
-            return (false, false, "上传超时，请稍后重试");
+            return (false, false, 0L, "上传超时，请稍后重试");
         }
         catch (HttpRequestException ex)
         {
-            return (false, false, $"无法连接云端服务：{ex.Message}");
+            return (false, false, 0L, $"无法连接云端服务：{ex.Message}");
         }
         catch (Exception ex)
         {
-            return (false, false, $"云端上传异常：{ex.Message}");
+            return (false, false, 0L, $"云端上传异常：{ex.Message}");
         }
     }
 
-    private static CloudPullResult ExtractStudyJsonFromSyncBody(string body)
+    private static long TryParseServerUpdatedMsHeader(HttpResponseMessage response)
+    {
+        if (!response.Headers.TryGetValues("X-Sync-Updated-Ms", out var values))
+        {
+            return 0;
+        }
+
+        foreach (var value in values)
+        {
+            if (!string.IsNullOrWhiteSpace(value)
+                && long.TryParse(value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
+                && parsed > 0)
+            {
+                return parsed;
+            }
+        }
+
+        return 0;
+    }
+
+    private static long ExtractUpdatedMsFromPushBody(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return 0;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return 0;
+            }
+
+            if (!root.TryGetProperty("updatedMs", out var updatedProp))
+            {
+                return 0;
+            }
+
+            if (updatedProp.ValueKind == JsonValueKind.Number)
+            {
+                if (updatedProp.TryGetInt64(out var ms))
+                {
+                    return ms > 0 ? ms : 0;
+                }
+
+                if (updatedProp.TryGetDouble(out var d) && d > 0)
+                {
+                    return (long)d;
+                }
+            }
+            else if (updatedProp.ValueKind == JsonValueKind.String
+                && long.TryParse(updatedProp.GetString()?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
+                && parsed > 0)
+            {
+                return parsed;
+            }
+
+            return 0;
+        }
+        catch (JsonException)
+        {
+            return 0;
+        }
+    }
+
+    private static CloudPullResult ExtractStudyJsonFromSyncBody(string body, long serverUpdatedMs = 0)
     {
         if (string.IsNullOrWhiteSpace(body))
         {
@@ -706,7 +794,7 @@ public static class CloudSyncClient
                         return new CloudPullResult(CloudPullStatus.Failed, ErrorMessage: "云端同步内容不是有效的学习数据");
                     }
 
-                    return new CloudPullResult(CloudPullStatus.Updated, RawJson: inner.Trim());
+                    return new CloudPullResult(CloudPullStatus.Updated, RawJson: inner.Trim(), ServerUpdatedMs: serverUpdatedMs);
                 }
 
                 if (dataProp.ValueKind == JsonValueKind.Object)
@@ -714,7 +802,7 @@ public static class CloudSyncClient
                     var raw = dataProp.GetRawText();
                     return string.IsNullOrWhiteSpace(raw) || raw == "{}"
                         ? new CloudPullResult(CloudPullStatus.NoRemoteData)
-                        : new CloudPullResult(CloudPullStatus.Updated, RawJson: raw);
+                        : new CloudPullResult(CloudPullStatus.Updated, RawJson: raw, ServerUpdatedMs: serverUpdatedMs);
                 }
 
                 return new CloudPullResult(CloudPullStatus.Failed, ErrorMessage: "云端同步字段格式无效");
@@ -723,7 +811,7 @@ public static class CloudSyncClient
             var trimmed = body.Trim();
             return trimmed == "{}"
                 ? new CloudPullResult(CloudPullStatus.NoRemoteData)
-                : new CloudPullResult(CloudPullStatus.Updated, RawJson: trimmed);
+                : new CloudPullResult(CloudPullStatus.Updated, RawJson: trimmed, ServerUpdatedMs: serverUpdatedMs);
         }
         catch (JsonException)
         {
