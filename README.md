@@ -68,6 +68,28 @@ npm run build
 pwsh -File windows/scripts/build-windows-x64.ps1
 ```
 
+## iPadOS / iOS 原生版（Xcode 工程 · 通用包）
+
+针对 iPadOS 17+ / 18+（优先适配 11 寸 iPad Pro 横竖屏、Split View 分屏与台前调度，同时兼容 iPhone）提供基于 `Swift + UIKit / SwiftUI + WKWebView` 的原生 Xcode 工程（`ios/CatchMoonIOS.xcodeproj`）：
+
+- **分屏与台前调度原生支持**：启用 `UIRequiresFullScreen = false` 与全方向旋转，可与 Goodnotes / PDF / 网课并排使用；自动适配顶部安全区与底部 Home Indicator，状态栏颜色随昼夜主题实时切换。
+- **后台与锁屏准点番茄钟通知**：开始专注时向系统通知中心预注册精确定时本地通知，即使锁屏或切换其他应用依然准点提醒；同时支持每日学习定时通知。
+- **专注防息屏模式**：顶部工具栏内置「防息屏常亮」开关，开启后番茄钟运行期间自动保持屏幕常亮，可将 iPad 放在书桌充当专注时钟。
+- **外接键盘快捷键与原生分享**：支持妙控键盘 `⌘1`~`⌘7` 切页、`⌘N` 新建计划、`⇧⌘P` 启停番茄钟、`⇧⌘D` 切换主题、`⌘R` 提醒、`⌘,` 设置；导出 JSON 备份与 `.ics` 日历调用 iPadOS 原生分享面板（可直接添加到系统日历）。
+- **隐藏式私有云端同步**：连点左上角 Logo 5 次（或外接键盘 `⌥⇧⌘S`）呼出自建云同步配置，通过苹果原生 `ASWebAuthenticationSession` 完成浏览器 Passkey 验证，并与 macOS / Windows 版保持切回自动拉取与 60 秒时间戳防覆盖同步。
+
+### 使用 Xcode 部署到真机（如 iPad Pro M2）
+
+1. 先在项目根目录确认已构建前端静态资源（存在 `dist/index.html`，否则运行 `npm ci && npm run build`）。
+2. 使用 Xcode 16+ 打开 `ios/CatchMoonIOS.xcodeproj`。
+3. 选中 `CatchMoonIOS` Target → **Signing & Capabilities** → 在 **Team** 中选择你的 Apple ID（若 Bundle Identifier 冲突，将其改为唯一标识即可）。
+4. 用数据线连接 iPad（首次需在 iPad「设置 → 隐私与安全性 → 开发者模式」开启开发者模式并信任电脑），顶部设备列表选择你的 iPad，按 `⌘R` 运行安装。
+5. 运行核心单元测试与 11 寸 iPad Pro 模拟器构建：
+
+```sh
+bash ios/scripts/build-ios-simulator.sh
+```
+
 ## 本地运行（网页版）
 
 准备 Node.js 22、npm 和 Python 3，在项目根目录执行以下命令。

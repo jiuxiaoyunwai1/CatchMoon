@@ -1,0 +1,372 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AA0000000000000000000201 /* StudyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000101 /* StudyState.swift */; };
+		AA0000000000000000000202 /* PersistenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000102 /* PersistenceStore.swift */; };
+		AA0000000000000000000203 /* CloudSyncClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000103 /* CloudSyncClient.swift */; };
+		AA0000000000000000000204 /* BundleSchemeHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000104 /* BundleSchemeHandler.swift */; };
+		AA0000000000000000000205 /* MobileBridgeScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000105 /* MobileBridgeScript.swift */; };
+		AA0000000000000000000206 /* NotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000106 /* NotificationScheduler.swift */; };
+		AA0000000000000000000207 /* StudyController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000107 /* StudyController.swift */; };
+		AA0000000000000000000208 /* WebViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000108 /* WebViewController.swift */; };
+		AA0000000000000000000209 /* CloudSyncSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000109 /* CloudSyncSheetView.swift */; };
+		AA000000000000000000020A /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000010A /* RootView.swift */; };
+		AA000000000000000000020B /* CatchMoonIOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000010B /* CatchMoonIOSApp.swift */; };
+		AA0000000000000000000220 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000120 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		AA0000000000000000000024 /* CatchMoonIOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CatchMoonIOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000101 /* StudyState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyState.swift; sourceTree = "<group>"; };
+		AA0000000000000000000102 /* PersistenceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceStore.swift; sourceTree = "<group>"; };
+		AA0000000000000000000103 /* CloudSyncClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncClient.swift; sourceTree = "<group>"; };
+		AA0000000000000000000104 /* BundleSchemeHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundleSchemeHandler.swift; sourceTree = "<group>"; };
+		AA0000000000000000000105 /* MobileBridgeScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileBridgeScript.swift; sourceTree = "<group>"; };
+		AA0000000000000000000106 /* NotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationScheduler.swift; sourceTree = "<group>"; };
+		AA0000000000000000000107 /* StudyController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyController.swift; sourceTree = "<group>"; };
+		AA0000000000000000000108 /* WebViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebViewController.swift; sourceTree = "<group>"; };
+		AA0000000000000000000109 /* CloudSyncSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncSheetView.swift; sourceTree = "<group>"; };
+		AA000000000000000000010A /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		AA000000000000000000010B /* CatchMoonIOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatchMoonIOSApp.swift; sourceTree = "<group>"; };
+		AA0000000000000000000120 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AA0000000000000000000121 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AA0000000000000000000130 /* sync-web-assets.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "sync-web-assets.sh"; sourceTree = "<group>"; };
+		AA0000000000000000000131 /* generate-ios-icon.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = "generate-ios-icon.py"; sourceTree = "<group>"; };
+		AA0000000000000000000132 /* build-ios-simulator.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "build-ios-simulator.sh"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AA0000000000000000000031 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AA0000000000000000000010 = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000012 /* Sources */,
+				AA0000000000000000000015 /* Resources */,
+				AA0000000000000000000016 /* scripts */,
+				AA0000000000000000000011 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000011 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000024 /* CatchMoonIOS.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000012 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000013 /* CatchMoonIOSCore */,
+				AA0000000000000000000014 /* CatchMoonIOSApp */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000013 /* CatchMoonIOSCore */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000101 /* StudyState.swift */,
+				AA0000000000000000000102 /* PersistenceStore.swift */,
+				AA0000000000000000000103 /* CloudSyncClient.swift */,
+				AA0000000000000000000104 /* BundleSchemeHandler.swift */,
+				AA0000000000000000000105 /* MobileBridgeScript.swift */,
+				AA0000000000000000000106 /* NotificationScheduler.swift */,
+			);
+			path = CatchMoonIOSCore;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000014 /* CatchMoonIOSApp */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000107 /* StudyController.swift */,
+				AA0000000000000000000108 /* WebViewController.swift */,
+				AA0000000000000000000109 /* CloudSyncSheetView.swift */,
+				AA000000000000000000010A /* RootView.swift */,
+				AA000000000000000000010B /* CatchMoonIOSApp.swift */,
+			);
+			path = CatchMoonIOSApp;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000015 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000120 /* Assets.xcassets */,
+				AA0000000000000000000121 /* Info.plist */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000016 /* scripts */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000130 /* sync-web-assets.sh */,
+				AA0000000000000000000131 /* generate-ios-icon.py */,
+				AA0000000000000000000132 /* build-ios-simulator.sh */,
+			);
+			path = scripts;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AA0000000000000000000020 /* CatchMoonIOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000021 /* Build configuration list for PBXNativeTarget "CatchMoonIOS" */;
+			buildPhases = (
+				AA0000000000000000000030 /* Sources */,
+				AA0000000000000000000031 /* Frameworks */,
+				AA0000000000000000000032 /* Resources */,
+				AA0000000000000000000033 /* Copy Web Assets (dist -> web) */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CatchMoonIOS;
+			productName = CatchMoonIOS;
+			productReference = AA0000000000000000000024 /* CatchMoonIOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AA0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					AA0000000000000000000020 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = AA0000000000000000000002 /* Build configuration list for PBXProject "CatchMoonIOS" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = zh_CN;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				zh_CN,
+				en,
+				Base,
+			);
+			mainGroup = AA0000000000000000000010;
+			productRefGroup = AA0000000000000000000011 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AA0000000000000000000020 /* CatchMoonIOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AA0000000000000000000032 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000000000000000000220 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		AA0000000000000000000033 /* Copy Web Assets (dist -> web) */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Web Assets (dist -> web)";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PROJECT_DIR}/scripts/sync-web-assets.sh\" \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/web\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AA0000000000000000000030 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000000000000000000201 /* StudyState.swift in Sources */,
+				AA0000000000000000000202 /* PersistenceStore.swift in Sources */,
+				AA0000000000000000000203 /* CloudSyncClient.swift in Sources */,
+				AA0000000000000000000204 /* BundleSchemeHandler.swift in Sources */,
+				AA0000000000000000000205 /* MobileBridgeScript.swift in Sources */,
+				AA0000000000000000000206 /* NotificationScheduler.swift in Sources */,
+				AA0000000000000000000207 /* StudyController.swift in Sources */,
+				AA0000000000000000000208 /* WebViewController.swift in Sources */,
+				AA0000000000000000000209 /* CloudSyncSheetView.swift in Sources */,
+				AA000000000000000000020A /* RootView.swift in Sources */,
+				AA000000000000000000020B /* CatchMoonIOSApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AA0000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AA0000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		AA0000000000000000000022 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 110;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.catchmoon.studyroom.ios;
+				PRODUCT_NAME = CatchMoonIOS;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AA0000000000000000000023 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 110;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.catchmoon.studyroom.ios;
+				PRODUCT_NAME = CatchMoonIOS;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AA0000000000000000000002 /* Build configuration list for PBXProject "CatchMoonIOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000000000000000000003 /* Debug */,
+				AA0000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA0000000000000000000021 /* Build configuration list for PBXNativeTarget "CatchMoonIOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000000000000000000022 /* Debug */,
+				AA0000000000000000000023 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AA0000000000000000000001 /* Project object */;
+}

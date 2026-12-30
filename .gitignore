@@ -2,6 +2,10 @@ node_modules
 dist
 build
 macos/.build
+ios/.build
+ios/Resources/web
+*.xcuserstate
+xcuserdata
 windows/**/bin
 windows/**/obj
 windows/.vs
