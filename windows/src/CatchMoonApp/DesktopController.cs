@@ -267,7 +267,7 @@ public sealed class DesktopController : IDisposable
 
                     string title = string.IsNullOrWhiteSpace(evt.Title) ? "今日学习提醒" : evt.Title;
                     string message = string.IsNullOrWhiteSpace(evt.Message)
-                        ? "该来 CatchMoon 的自习室开始今天的学习啦！"
+                        ? "该来 CatchMoon_Study 开始今天的学习啦！"
                         : evt.Message;
                     TrayController?.ShowNotification(title, message, "overview");
                     PlayNotificationChime();
@@ -278,7 +278,7 @@ public sealed class DesktopController : IDisposable
 
             case BridgeEventKind.SaveFile:
             {
-                string filename = string.IsNullOrWhiteSpace(evt.Filename) ? "CatchMoon-export.json" : evt.Filename;
+                string filename = string.IsNullOrWhiteSpace(evt.Filename) ? "CatchMoon_Study-export.json" : evt.Filename;
                 PresentSaveFileDialog(filename, evt.Content ?? string.Empty, evt.MimeType ?? string.Empty);
                 break;
             }
@@ -372,8 +372,8 @@ public sealed class DesktopController : IDisposable
                 _dailyNotifiedDate = today;
                 string title = "今日学习提醒";
                 string body = Snapshot.DaysUntilExam > 0
-                    ? $"该来 CatchMoon 的自习室学习啦！距 {Snapshot.ExamYear} 考研还有 {Snapshot.DaysUntilExam} 天，今天也要加油。"
-                    : "该来 CatchMoon 的自习室学习啦！保持专注节奏，今天也要加油。";
+                    ? $"该来 CatchMoon_Study 学习啦！距 {Snapshot.ExamYear} 考研还有 {Snapshot.DaysUntilExam} 天，今天也要加油。"
+                    : "该来 CatchMoon_Study 学习啦！保持专注节奏，今天也要加油。";
 
                 TrayController?.ShowNotification(title, body, "overview");
                 PlayNotificationChime();

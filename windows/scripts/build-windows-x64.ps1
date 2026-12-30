@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Build, test, and package CatchMoon的自习室 for Windows x64.
+    Build, test, and package CatchMoon_Study for Windows x64.
 .DESCRIPTION
     Runs xUnit tests, publishes the self-contained win-x64 WPF + WebView2 desktop
     application, bundles the compiled web frontend from dist/, creates a portable
@@ -21,9 +21,9 @@ $InstallerScript = Join-Path $ScriptDir "installer.iss"
 $OutRoot = Join-Path $RepoRoot "build\windows-x64"
 $AppOutDir = Join-Path $OutRoot "app"
 $WebOutDir = Join-Path $AppOutDir "web"
-$ExePath = Join-Path $AppOutDir "CatchMoon的自习室.exe"
-$ZipPath = Join-Path $OutRoot "CatchMoon-Windows-x64-portable.zip"
-$SetupPath = Join-Path $OutRoot "CatchMoon-Windows-x64-Setup.exe"
+$ExePath = Join-Path $AppOutDir "CatchMoon_Study.exe"
+$ZipPath = Join-Path $OutRoot "CatchMoon_Study-Windows-x64-portable.zip"
+$SetupPath = Join-Path $OutRoot "CatchMoon_Study-Windows-x64-Setup.exe"
 
 function Write-Step {
     param([string]$Message)
@@ -131,7 +131,7 @@ if (-not (Test-Path -LiteralPath $SetupPath -PathType Leaf)) {
 # 9. Print build summary with file sizes and SHA-256 checksums
 Write-Host ""
 Write-Host "================================================================"
-Write-Host " Build Complete: CatchMoon的自习室 (Windows x64)"
+Write-Host " Build Complete: CatchMoon_Study (Windows x64)"
 Write-Host "================================================================"
 
 $Artifacts = @($SetupPath, $ZipPath)

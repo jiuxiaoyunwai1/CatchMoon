@@ -1,4 +1,4 @@
-# CatchMoon的自习室 每日提醒接口
+# CatchMoon_Study 每日提醒接口
 
 ## 选择提醒方式
 

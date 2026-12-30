@@ -53,7 +53,7 @@ public sealed class TrayController : IDisposable
         var dataFolderItem = new Forms.ToolStripMenuItem("打开数据文件夹");
         dataFolderItem.Click += (_, _) => _controller.OpenDataFolder();
 
-        var quitItem = new Forms.ToolStripMenuItem("退出 CatchMoon");
+        var quitItem = new Forms.ToolStripMenuItem("退出 CatchMoon_Study");
         quitItem.Click += (_, _) => _controller.QuitApp();
 
         _contextMenu.Items.Add(openItem);
@@ -69,7 +69,7 @@ public sealed class TrayController : IDisposable
         _notifyIcon = new Forms.NotifyIcon
         {
             Icon = _trayIcon,
-            Text = "CatchMoon的自习室",
+            Text = "CatchMoon_Study",
             ContextMenuStrip = _contextMenu,
             Visible = true
         };
@@ -90,15 +90,15 @@ public sealed class TrayController : IDisposable
         string statusText;
         if (snapshot.TimerRunning)
         {
-            statusText = $"CatchMoon的自习室 · {snapshot.TimerModeTitle}中 {snapshot.FormattedClock}";
+            statusText = $"CatchMoon_Study · {snapshot.TimerModeTitle}中 {snapshot.FormattedClock}";
         }
         else if (snapshot.TimerActive)
         {
-            statusText = $"CatchMoon的自习室 · 已暂停 {snapshot.FormattedClock}";
+            statusText = $"CatchMoon_Study · 已暂停 {snapshot.FormattedClock}";
         }
         else
         {
-            statusText = $"CatchMoon的自习室 · 今日已学 {snapshot.FormattedStudyDuration}";
+            statusText = $"CatchMoon_Study · 今日已学 {snapshot.FormattedStudyDuration}";
         }
 
         // NotifyIcon.Text throws ArgumentOutOfRangeException if >= 64 characters.
@@ -121,7 +121,7 @@ public sealed class TrayController : IDisposable
         _lastNotificationPage = page;
         try
         {
-            string safeTitle = string.IsNullOrWhiteSpace(title) ? "CatchMoon的自习室" : title;
+            string safeTitle = string.IsNullOrWhiteSpace(title) ? "CatchMoon_Study" : title;
             string safeBody = string.IsNullOrWhiteSpace(body) ? "点击返回自习室查看详情。" : body;
             _notifyIcon.ShowBalloonTip(5000, safeTitle, safeBody, Forms.ToolTipIcon.Info);
         }
@@ -152,7 +152,7 @@ public sealed class TrayController : IDisposable
     {
         if (string.IsNullOrEmpty(text))
         {
-            return "CatchMoon的自习室";
+            return "CatchMoon_Study";
         }
 
         return text.Length <= 63 ? text : text[..62] + "…";

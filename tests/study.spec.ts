@@ -237,7 +237,7 @@ test('退出可取消，确认后暂停计时并保留记录，刷新后可以�
   await expect(btn(page, '暂停专注')).toBeVisible()
   await btn(page, '退出').click()
   await btn(page, '确认退出').click()
-  await expect(page.locator('h1')).toHaveText('已退出 CatchMoon的自习室')
+  await expect(page.locator('h1')).toHaveText('已退出 CatchMoon_Study')
   await expect(page.locator('nav')).toHaveCount(0)
   const saved = await store(page)
   expect(saved.timer.end).toBe(0)
@@ -390,8 +390,8 @@ for (const [width, height] of [[1440, 900], [1024, 768], [820, 1180], [768, 1024
 }
 
 test('主题插画与手绘图标可加载，专注计时保持可读', async ({ page }) => {
-  await expect(page.getByRole('button', { name: 'CatchMoon的自习室 首页' })).toHaveText('CatchMoon的自习室')
-  await expect(page).toHaveTitle(/CatchMoon的自习室$/)
+  await expect(page.getByRole('button', { name: 'CatchMoon_Study 首页' })).toHaveText('CatchMoon_Study')
+  await expect(page).toHaveTitle(/CatchMoon_Study$/)
   await expect(page.locator('.scenery')).toBeVisible()
   await expect(page.locator('nav .sketch')).toHaveCount(7)
   await expect(page.locator('.metrics .sketch')).toHaveCount(4)

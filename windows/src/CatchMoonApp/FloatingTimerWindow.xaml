@@ -1,7 +1,7 @@
 <Window x:Class="CatchMoonApp.FloatingTimerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="CatchMoon 专注浮窗"
+        Title="CatchMoon_Study 专注浮窗"
         Width="272"
         Height="142"
         Topmost="True"

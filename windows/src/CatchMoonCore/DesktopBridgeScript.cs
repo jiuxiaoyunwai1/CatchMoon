@@ -34,7 +34,7 @@ public sealed record BridgeEvent(
 public static class DesktopBridgeScript
 {
     public const string VirtualHostName = "app.catchmoon.local";
-    public const string EntryUrl = "https://app.catchmoon.local/";
+    public const string EntryUrl = "https://app.catchmoon.local/index.html";
     public const string StudyStorageKey = "yantu.22408.v1";
     public const string DailyTimeKey = "catchmoon.daily.time.v1";
     public const string DailyShownKey = "catchmoon.daily.shown.v1";
@@ -208,7 +208,7 @@ public static class DesktopBridgeScript
             if (this.hasAttribute('download') && typeof this.href === 'string' && this.href.startsWith('blob:')) {
               const blob = blobRegistry.get(this.href);
               if (blob) {
-                const filename = this.download || 'CatchMoon-export.json';
+                const filename = this.download || 'CatchMoon_Study-export.json';
                 const mimeType = blob.type || 'application/octet-stream';
                 blob.text().then(function (content) {
                   post({

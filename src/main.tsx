@@ -146,15 +146,15 @@ function App() {
     return () => { clearInterval(interval); window.removeEventListener('focus', tick); document.removeEventListener('visibilitychange', tick) }
   }, [t.end, exited])
   useEffect(() => {
-    if (exited) { document.title = '已退出 · CatchMoon的自习室'; return }
-    document.title = (t.end ? clock(Math.max(0, t.end - now)) + ' · ' : '') + pages[page][0] + ' - CatchMoon的自习室'
+    if (exited) { document.title = '已退出 · CatchMoon_Study'; return }
+    document.title = (t.end ? clock(Math.max(0, t.end - now)) + ' · ' : '') + pages[page][0] + ' - CatchMoon_Study'
     if (t.end && now >= t.end) completeTimer()
   }, [now, t, page, d.lengths, exited])
 
   if (exited) return <main className="exit-page">
     <section className="card exit-card">
       <div className="exit-art"><Scenery /></div>
-      <h1>已退出 CatchMoon的自习室</h1>
+      <h1>已退出 CatchMoon_Study</h1>
       {failed ? <p role="alert" className="error">当前更改未保存，请返回并{blocked?.raw != null ? '导出原始数据' : '导出备份'}。</p> :
         <p>学习记录已保存在当前浏览器。<br/>可以关闭此页面，或随时回来继续学习。</p>}
       <button className="primary" onClick={resume} autoFocus>继续学习<ArrowRight size={17}/></button>
@@ -164,7 +164,7 @@ function App() {
   return <AppContext.Provider value={{ d, today, now, checkDays, page, update, navigate, show, toast, startPlan, check, reminders, dailyTime: daily.time, exit, failed, rawBackup: blocked?.raw ?? null }}>
     {menu && <button aria-label="关闭导航" className="shade" onClick={() => setMenu(false)} />}
     <aside className={menu ? 'open' : ''}>
-      <button className="brand" onClick={() => navigate('overview')} aria-label="CatchMoon的自习室 首页"><Sketch name="palette" /><strong>CatchMoon<small>的自习室</small></strong></button>
+      <button className="brand" onClick={() => navigate('overview')} aria-label="CatchMoon_Study 首页"><Sketch name="palette" /><strong>CatchMoon<small>_Study</small></strong></button>
       <nav>{(Object.keys(pages) as Page[]).map(to => {
         const [label, Icon] = pages[to]
         return <button key={to} className={'nav-item' + (page === to ? ' selected' : '')} title={label} aria-label={label} aria-current={page === to ? 'page' : undefined} onClick={() => navigate(to)}>
@@ -196,7 +196,7 @@ function App() {
             </div></>}
           </div>
           <span className="divider" />
-          <button className="exit-button" title="退出 CatchMoon的自习室" aria-haspopup="dialog" onClick={() => show({ kind: 'exit' })}><LogOut size={18}/>退出</button>
+          <button className="exit-button" title="退出 CatchMoon_Study" aria-haspopup="dialog" onClick={() => show({ kind: 'exit' })}><LogOut size={18}/>退出</button>
         </div>
       </header>
       {failed && <div role="alert" className="alert"><CircleAlert size={18}/>{blocked?.raw != null

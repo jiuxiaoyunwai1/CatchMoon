@@ -1,7 +1,7 @@
 <Window x:Class="CatchMoonApp.TrayPopoverWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="CatchMoon的自习室"
+        Title="CatchMoon_Study"
         Width="316"
         SizeToContent="Height"
         WindowStyle="None"
@@ -181,7 +181,7 @@
                         </Canvas>
                     </Viewbox>
                     <TextBlock x:Name="HeaderTitleText"
-                               Text="CatchMoon的自习室"
+                               Text="CatchMoon_Study"
                                FontSize="13.5"
                                FontWeight="SemiBold"
                                Foreground="#493332"
@@ -588,7 +588,7 @@
                         Style="{StaticResource FlatTextButtonStyle}"
                         Click="QuitButton_Click">
                     <TextBlock x:Name="QuitButtonText"
-                               Text="退出 CatchMoon"
+                               Text="退出 CatchMoon_Study"
                                FontSize="11.5"
                                FontWeight="Medium"
                                Foreground="#785F5B" />
