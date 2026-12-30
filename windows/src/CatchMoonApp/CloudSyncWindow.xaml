@@ -1,0 +1,321 @@
+<Window x:Class="CatchMoonApp.CloudSyncWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="私有云端同步"
+        Width="390"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize">
+    <Window.Resources>
+        <Style x:Key="CloudPrimaryButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="11"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.90" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.78" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CloudSecondaryButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="11"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.88" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.75" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CloudCloseButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="14"
+                                Width="{TemplateBinding Width}"
+                                Height="{TemplateBinding Height}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.85" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.72" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="RootBorder"
+            Margin="10"
+            Padding="18,16"
+            CornerRadius="16"
+            BorderThickness="1"
+            Background="#FBF7F1"
+            BorderBrush="#EEE2D9"
+            MouseLeftButtonDown="RootBorder_MouseLeftButtonDown">
+        <Border.Effect>
+            <DropShadowEffect Color="#000000"
+                              Opacity="0.24"
+                              BlurRadius="18"
+                              ShadowDepth="4"
+                              Direction="270" />
+        </Border.Effect>
+
+        <StackPanel>
+            <!-- Header Row -->
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Viewbox Width="16" Height="16" Margin="0,0,7,0" VerticalAlignment="Center">
+                        <Canvas Width="24" Height="24">
+                            <Path x:Name="CloudHeaderIcon"
+                                  Data="M6.5,19 A4.5,4.5 0 0 1 5.6,10.1 A6,6 0 0 1 17.3,8.5 A4,4 0 0 1 18,19 Z"
+                                  Stroke="#A04E54"
+                                  StrokeThickness="2"
+                                  StrokeLineJoin="Round" />
+                        </Canvas>
+                    </Viewbox>
+
+                    <TextBlock x:Name="TitleText"
+                               Text="私有云端同步"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               Foreground="#493332"
+                               VerticalAlignment="Center" />
+
+                    <Border x:Name="StatusPill"
+                            CornerRadius="9"
+                            Padding="8,2.5"
+                            Margin="8,0,0,0"
+                            Background="#F9E5DF"
+                            VerticalAlignment="Center">
+                        <TextBlock x:Name="StatusPillText"
+                                   Text="未配置"
+                                   FontSize="11"
+                                   FontWeight="Medium"
+                                   Foreground="#A04E54" />
+                    </Border>
+                </StackPanel>
+
+                <Button x:Name="CloseButton"
+                        Grid.Column="1"
+                        Style="{StaticResource CloudCloseButtonStyle}"
+                        Background="#FFFDFA"
+                        BorderBrush="#EEE2D9"
+                        ToolTip="关闭"
+                        Click="CloseButton_Click">
+                    <Viewbox Width="10" Height="10">
+                        <Canvas Width="24" Height="24">
+                            <Path x:Name="CloseIcon"
+                                  Data="M6,6 L18,18 M18,6 L6,18"
+                                  Stroke="#A04E54"
+                                  StrokeThickness="2.3"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round" />
+                        </Canvas>
+                    </Viewbox>
+                </Button>
+            </Grid>
+
+            <!-- Subtitle -->
+            <TextBlock x:Name="SubtitleText"
+                       Text="使用私有同步服务与浏览器 Passkey 同步学习数据，仅通过隐藏入口唤出。"
+                       FontSize="11.5"
+                       Foreground="#785F5B"
+                       TextWrapping="Wrap"
+                       Margin="0,0,0,12" />
+
+            <!-- Server URL Input -->
+            <TextBlock x:Name="ServerUrlLabel"
+                       Text="服务器地址"
+                       FontSize="11.5"
+                       FontWeight="Medium"
+                       Foreground="#785F5B"
+                       Margin="0,0,0,5" />
+
+            <Border x:Name="ServerUrlBoxBorder"
+                    CornerRadius="10"
+                    BorderThickness="1"
+                    Padding="10,7"
+                    Background="#FFFDFA"
+                    BorderBrush="#EEE2D9">
+                <Grid>
+                    <TextBlock x:Name="ServerUrlPlaceholder"
+                               Text="https://study.example.com"
+                               FontSize="12.5"
+                               Foreground="#785F5B"
+                               Opacity="0.55"
+                               VerticalAlignment="Center"
+                               IsHitTestVisible="False" />
+                    <TextBox x:Name="ServerUrlTextBox"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             FontSize="12.5"
+                             Foreground="#493332"
+                             CaretBrush="#A04E54"
+                             VerticalContentAlignment="Center"
+                             TextChanged="ServerUrlTextBox_TextChanged" />
+                </Grid>
+            </Border>
+
+            <!-- Last Sync / Status Message -->
+            <Border x:Name="StatusCard"
+                    CornerRadius="10"
+                    BorderThickness="1"
+                    Padding="11,8"
+                    Margin="0,10,0,14"
+                    Background="#FFFDFA"
+                    BorderBrush="#EEE2D9">
+                <TextBlock x:Name="StatusMessageText"
+                           Text="尚未连接私有云端服务"
+                           FontSize="11.5"
+                           Foreground="#785F5B"
+                           TextWrapping="Wrap" />
+            </Border>
+
+            <!-- Disconnected Actions -->
+            <StackPanel x:Name="DisconnectedActions">
+                <Button x:Name="PasskeyLoginButton"
+                        Style="{StaticResource CloudPrimaryButtonStyle}"
+                        Background="#A95156"
+                        Padding="14,9"
+                        Click="PasskeyLoginButton_Click">
+                    <TextBlock Text="通过浏览器 Passkey 验证登录"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Foreground="White" />
+                </Button>
+            </StackPanel>
+
+            <!-- Waiting Actions -->
+            <StackPanel x:Name="WaitingActions" Visibility="Collapsed">
+                <Button x:Name="CancelWaitButton"
+                        Style="{StaticResource CloudSecondaryButtonStyle}"
+                        Background="#F9E5DF"
+                        BorderBrush="#EEE2D9"
+                        Padding="14,9"
+                        Click="CancelWaitButton_Click">
+                    <TextBlock x:Name="CancelWaitButtonText"
+                               Text="等待浏览器验证中…（取消）"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Foreground="#A04E54" />
+                </Button>
+            </StackPanel>
+
+            <!-- Connected Actions -->
+            <StackPanel x:Name="ConnectedActions" Visibility="Collapsed">
+                <Button x:Name="SyncNowButton"
+                        Style="{StaticResource CloudPrimaryButtonStyle}"
+                        Background="#A95156"
+                        Padding="14,9"
+                        Click="SyncNowButton_Click">
+                    <TextBlock x:Name="SyncNowButtonText"
+                               Text="立即同步"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Foreground="White" />
+                </Button>
+
+                <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button x:Name="OpenCloudWebButton"
+                            Grid.Column="0"
+                            Style="{StaticResource CloudSecondaryButtonStyle}"
+                            Background="#FFFDFA"
+                            BorderBrush="#EEE2D9"
+                            Padding="10,8"
+                            Click="OpenCloudWebButton_Click">
+                        <TextBlock x:Name="OpenCloudWebButtonText"
+                                   Text="打开云端网页"
+                                   FontSize="12"
+                                   FontWeight="Medium"
+                                   Foreground="#493332" />
+                    </Button>
+
+                    <Button x:Name="LogoutButton"
+                            Grid.Column="2"
+                            Style="{StaticResource CloudSecondaryButtonStyle}"
+                            Background="#FFFDFA"
+                            BorderBrush="#EEE2D9"
+                            Padding="10,8"
+                            Click="LogoutButton_Click">
+                        <TextBlock x:Name="LogoutButtonText"
+                                   Text="退出云端登录"
+                                   FontSize="12"
+                                   FontWeight="Medium"
+                                   Foreground="#A04E54" />
+                    </Button>
+                </Grid>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

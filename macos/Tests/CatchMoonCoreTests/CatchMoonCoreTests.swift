@@ -352,6 +352,8 @@ final class CatchMoonCoreTests: XCTestCase {
         XCTAssertTrue(startScript.contains("catchmoon.daily.shown.v1"))
         XCTAssertTrue(startScript.contains("08:30"))
         XCTAssertTrue(startScript.contains("2026-10-15"))
+        XCTAssertTrue(startScript.contains("applyRemoteStudy"))
+        XCTAssertTrue(startScript.contains("writeStorageSilently"))
         // Verify closing script tags and quotes inside embedded JSON are safely escaped
         XCTAssertFalse(startScript.contains("</script>"))
         XCTAssertTrue(startScript.contains("<\\/script>"))
@@ -360,6 +362,8 @@ final class CatchMoonCoreTests: XCTestCase {
         XCTAssertTrue(endScript.contains("catchmoon-desktop-css"))
         XCTAssertTrue(endScript.contains("toggleFloatingTimer"))
         XCTAssertTrue(endScript.contains("data-cm-float-btn"))
+        XCTAssertTrue(endScript.contains("aside .brand"))
+        XCTAssertTrue(endScript.contains("openCloudSync"))
     }
 
     func testDesktopBridgeScriptParseMessageAllVariantsAndInvalid() {
@@ -462,6 +466,11 @@ final class CatchMoonCoreTests: XCTestCase {
             .pageChanged(page: "focus")
         )
 
+        XCTAssertEqual(
+            DesktopBridgeScript.parseMessage(["type": "openCloudSync"]),
+            .openCloudSync
+        )
+
         // Invalid inputs return nil
         XCTAssertNil(DesktopBridgeScript.parseMessage("not-a-dictionary"))
         XCTAssertNil(DesktopBridgeScript.parseMessage(123))
@@ -513,5 +522,159 @@ final class CatchMoonCoreTests: XCTestCase {
         scheduler.configure()
         scheduler.syncDailySchedule(time: "08:30")
         scheduler.syncDailySchedule(time: "")
+    }
+
+    // MARK: - CloudSyncConfig & CloudSyncStore Tests
+
+    func testCloudSyncConfigNormalizedServerURLAndConnectionState() {
+        let httpsConfig = CloudSyncConfig(
+            serverURL: "  https://study.example.com///  ",
+            token: "test-token-123"
+        )
+        XCTAssertEqual(httpsConfig.normalizedServerURL, "https://study.example.com")
+        XCTAssertTrue(httpsConfig.isConnected)
+
+        let httpSubpathConfig = CloudSyncConfig(
+            serverURL: "http://localhost:8787/sync/",
+            token: ""
+        )
+        XCTAssertEqual(httpSubpathConfig.normalizedServerURL, "http://localhost:8787/sync")
+        XCTAssertFalse(httpSubpathConfig.isConnected)
+
+        // Missing scheme, unsupported scheme, or empty host must normalize to ""
+        XCTAssertEqual(CloudSyncConfig(serverURL: "study.example.com").normalizedServerURL, "")
+        XCTAssertEqual(CloudSyncConfig(serverURL: "ftp://study.example.com").normalizedServerURL, "")
+        XCTAssertEqual(CloudSyncConfig(serverURL: "https://").normalizedServerURL, "")
+        XCTAssertEqual(CloudSyncConfig(serverURL: "   ").normalizedServerURL, "")
+        XCTAssertFalse(CloudSyncConfig(serverURL: "study.example.com", token: "tok").isConnected)
+    }
+
+    func testCloudSyncStoreSaveLoadAndPosixPermissions() throws {
+        let tempDir = try makeTempDirectory()
+
+        // Missing file returns empty default config
+        XCTAssertEqual(CloudSyncStore.load(from: tempDir), CloudSyncConfig())
+
+        let saved = CloudSyncConfig(
+            serverURL: "https://study.example.com",
+            token: "sample-bearer-token-xyz",
+            lastSyncedAt: 1_767_063_600
+        )
+        try CloudSyncStore.save(saved, to: tempDir)
+
+        let loaded = CloudSyncStore.load(from: tempDir)
+        XCTAssertEqual(loaded, saved)
+
+        // Verify POSIX 0600 permissions on cloud-sync.json
+        let fileURL = CloudSyncStore.fileURL(in: tempDir)
+        let attrs = try FileManager.default.attributesOfItem(atPath: fileURL.path)
+        let permissions = (attrs[.posixPermissions] as? NSNumber)?.intValue
+        XCTAssertEqual(permissions, 0o600)
+    }
+
+    // MARK: - LoopbackAuthServer Tests
+
+    func testLoopbackAuthServerBuildDesktopLoginURL() {
+        let url = LoopbackAuthServer.buildDesktopLoginURL(
+            serverURL: "https://study.example.com///",
+            port: 54321,
+            state: "state-abc-123"
+        )
+        XCTAssertEqual(
+            url?.absoluteString,
+            "https://study.example.com/api/auth/desktop-login?port=54321&state=state-abc-123"
+        )
+
+        XCTAssertNil(LoopbackAuthServer.buildDesktopLoginURL(serverURL: "study.example.com", port: 54321, state: "abc"))
+        XCTAssertNil(LoopbackAuthServer.buildDesktopLoginURL(serverURL: "https://study.example.com", port: 0, state: "abc"))
+        XCTAssertNil(LoopbackAuthServer.buildDesktopLoginURL(serverURL: "https://study.example.com", port: 54321, state: ""))
+    }
+
+    func testLoopbackAuthServerParseCallbackRequest() {
+        let validHTTP = """
+        GET /callback?token=tok_valid_999&state=expected-state-42 HTTP/1.1\r
+        Host: 127.0.0.1:54321\r
+        User-Agent: Test\r
+        \r
+        """
+        XCTAssertEqual(
+            LoopbackAuthServer.parseCallbackRequest(validHTTP, expectedState: "expected-state-42"),
+            "tok_valid_999"
+        )
+
+        // Percent-encoded token
+        let encodedHTTP = "GET /callback?state=s1&token=abc%2Bdef%2F123 HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
+        XCTAssertEqual(
+            LoopbackAuthServer.parseCallbackRequest(encodedHTTP, expectedState: "s1"),
+            "abc+def/123"
+        )
+
+        // Wrong state
+        let wrongStateHTTP = "GET /callback?token=tok_valid_999&state=wrong-state HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
+        XCTAssertNil(LoopbackAuthServer.parseCallbackRequest(wrongStateHTTP, expectedState: "expected-state-42"))
+
+        // Missing token
+        let missingTokenHTTP = "GET /callback?state=expected-state-42 HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
+        XCTAssertNil(LoopbackAuthServer.parseCallbackRequest(missingTokenHTTP, expectedState: "expected-state-42"))
+
+        // Empty token
+        let emptyTokenHTTP = "GET /callback?token=&state=expected-state-42 HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
+        XCTAssertNil(LoopbackAuthServer.parseCallbackRequest(emptyTokenHTTP, expectedState: "expected-state-42"))
+
+        // Wrong path
+        let wrongPathHTTP = "GET /other?token=tok&state=expected-state-42 HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
+        XCTAssertNil(LoopbackAuthServer.parseCallbackRequest(wrongPathHTTP, expectedState: "expected-state-42"))
+
+        // Non-GET method
+        let postHTTP = "POST /callback?token=tok&state=expected-state-42 HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
+        XCTAssertNil(LoopbackAuthServer.parseCallbackRequest(postHTTP, expectedState: "expected-state-42"))
+
+        // Empty expected state
+        XCTAssertNil(LoopbackAuthServer.parseCallbackRequest(validHTTP, expectedState: ""))
+    }
+
+    func testLoopbackAuthServerEndToEndCallback() async throws {
+        final class ResultBox: @unchecked Sendable {
+            private let lock = NSLock()
+            var value: Result<String, Error>?
+            func set(_ newValue: Result<String, Error>) {
+                lock.lock()
+                value = newValue
+                lock.unlock()
+            }
+            func get() -> Result<String, Error>? {
+                lock.lock()
+                defer { lock.unlock() }
+                return value
+            }
+        }
+
+        let server = LoopbackAuthServer(expectedState: "e2e-state-77")
+        let tokenReceived = expectation(description: "Received callback token")
+        let resultBox = ResultBox()
+
+        let port = try server.start(timeoutSeconds: 10) { result in
+            XCTAssertTrue(Thread.isMainThread)
+            resultBox.set(result)
+            tokenReceived.fulfill()
+        }
+        XCTAssertGreaterThan(port, 0)
+
+        let callbackURL = try XCTUnwrap(
+            URL(string: "http://127.0.0.1:\(port)/callback?token=session-token-ok&state=e2e-state-77")
+        )
+        let (data, response) = try await URLSession.shared.data(from: callbackURL)
+        let http = try XCTUnwrap(response as? HTTPURLResponse)
+        XCTAssertEqual(http.statusCode, 200)
+        let html = String(data: data, encoding: .utf8) ?? ""
+        XCTAssertTrue(html.contains("登录成功，可以关闭此标签页并返回 CatchMoon的自习室"))
+
+        await fulfillment(of: [tokenReceived], timeout: 5.0)
+        switch resultBox.get() {
+        case .success(let token):
+            XCTAssertEqual(token, "session-token-ok")
+        default:
+            XCTFail("Expected success token, got: \(String(describing: resultBox.get()))")
+        }
     }
 }

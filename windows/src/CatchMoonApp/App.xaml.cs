@@ -115,6 +115,7 @@ public partial class App : WpfApp
 
         try { _shutdownSignal?.Set(); } catch { }
         try { _trayController?.Dispose(); } catch { }
+        try { _controller?.CloudSyncWindow?.Close(); } catch { }
         try { _trayPopoverWindow?.Close(); } catch { }
         try { _floatingTimerWindow?.Close(); } catch { }
         try { _controller?.Dispose(); } catch { }

@@ -12,6 +12,7 @@ public enum BridgeEvent: Equatable, Sendable {
     case startWindowDrag
     case titlebarDoubleClick
     case pageChanged(page: String)
+    case openCloudSync
 }
 
 public enum DesktopBridgeScript {
@@ -118,9 +119,16 @@ public enum DesktopBridgeScript {
             }
           } catch (_) {}
 
+          let writeStorageSilently = function (key, value) {
+            window.localStorage.setItem(key, value);
+          };
+
           if (usingFallbackStorage) {
             const origSet = window.localStorage.setItem.bind(window.localStorage);
             const origRemove = window.localStorage.removeItem.bind(window.localStorage);
+            writeStorageSilently = function (key, value) {
+              origSet(String(key), String(value));
+            };
             window.localStorage.setItem = function (key, value) {
               const k = String(key);
               const v = String(value);
@@ -139,6 +147,9 @@ public enum DesktopBridgeScript {
           } else {
             const origSetItem = Storage.prototype.setItem;
             const origRemoveItem = Storage.prototype.removeItem;
+            writeStorageSilently = function (key, value) {
+              origSetItem.call(window.localStorage, String(key), String(value));
+            };
             Storage.prototype.setItem = function (key, value) {
               origSetItem.call(this, key, value);
               if (this === window.localStorage) {
@@ -496,6 +507,28 @@ public enum DesktopBridgeScript {
                   }
                   break;
                 }
+                case 'applyRemoteStudy': {
+                  if (typeof arg !== 'string' || arg.length === 0) break;
+                  let parsed = null;
+                  try {
+                    parsed = JSON.parse(arg);
+                  } catch (_) {
+                    break;
+                  }
+                  if (!parsed || typeof parsed !== 'object') break;
+                  try {
+                    const prevDark = document.documentElement.dataset.theme === 'dark';
+                    writeStorageSilently(STUDY_KEY, arg);
+                    window.dispatchEvent(new StorageEvent('storage', {
+                      key: STUDY_KEY,
+                      newValue: arg
+                    }));
+                    if (typeof parsed.dark === 'boolean' && parsed.dark !== prevDark) {
+                      post({ type: 'themeChanged', dark: parsed.dark });
+                    }
+                  } catch (_) {}
+                  break;
+                }
                 default:
                   break;
               }
@@ -600,7 +633,7 @@ public enum DesktopBridgeScript {
             if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return false;
             const target = event.target;
             if (!(target instanceof Element)) return false;
-            if (target.closest('button, a, input, select, textarea, label, [role="button"], dialog, .dropdown')) {
+            if (target.closest('button, a, input, select, textarea, label, [role="button"], dialog, .dropdown, aside .brand')) {
               return false;
             }
             if (event.clientY <= 38) return true;
@@ -618,6 +651,22 @@ public enum DesktopBridgeScript {
           document.addEventListener('dblclick', function (event) {
             if (isWindowDragTarget(event)) {
               post({ type: 'titlebarDoubleClick' });
+            }
+          });
+
+          let brandClickTimes = [];
+          document.addEventListener('click', function (event) {
+            const target = event && event.target;
+            if (!(target instanceof Element)) return;
+            if (!target.closest('aside .brand')) return;
+            const now = Date.now();
+            brandClickTimes = brandClickTimes.filter(function (ts) {
+              return now - ts <= 2200;
+            });
+            brandClickTimes.push(now);
+            if (brandClickTimes.length >= 5) {
+              brandClickTimes = [];
+              post({ type: 'openCloudSync' });
             }
           });
 
@@ -702,6 +751,8 @@ public enum DesktopBridgeScript {
                 return nil
             }
             return .pageChanged(page: page)
+        case "openCloudSync":
+            return .openCloudSync
         default:
             return nil
         }

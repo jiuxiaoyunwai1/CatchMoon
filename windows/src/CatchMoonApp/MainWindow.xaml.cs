@@ -35,6 +35,7 @@ public partial class MainWindow : Window
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
         PreviewKeyDown += OnPreviewKeyDown;
+        WebView.KeyDown += OnWebViewKeyDown;
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
@@ -366,6 +367,13 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (ctrl && alt && shift && key == Key.S)
+        {
+            _controller.ToggleCloudSyncWindow();
+            e.Handled = true;
+            return;
+        }
+
         if (ctrl && !shift && !alt)
         {
             switch (key)
@@ -488,6 +496,25 @@ public partial class MainWindow : Window
         if (alt && shift && !ctrl && key == Key.R)
         {
             _controller.ResetTimer();
+            e.Handled = true;
+        }
+    }
+
+    private void OnWebViewKeyDown(object sender, WpfKeyEventArgs e)
+    {
+        if (e.Handled)
+        {
+            return;
+        }
+
+        Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+        ModifierKeys mods = Keyboard.Modifiers;
+        if (mods.HasFlag(ModifierKeys.Control)
+            && mods.HasFlag(ModifierKeys.Alt)
+            && mods.HasFlag(ModifierKeys.Shift)
+            && key == Key.S)
+        {
+            _controller.ToggleCloudSyncWindow();
             e.Handled = true;
         }
     }

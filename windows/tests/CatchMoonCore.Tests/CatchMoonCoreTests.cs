@@ -345,12 +345,15 @@ public sealed class CatchMoonCoreTests : IDisposable
         Assert.Contains("window.chrome.webview", startScript);
         Assert.Contains("08:30", startScript);
         Assert.Contains("2026-10-15", startScript);
+        Assert.Contains("applyRemoteStudy", startScript);
         Assert.DoesNotContain("</script>", startScript);
 
         var endScript = DesktopBridgeScript.MakeDocumentEndScript();
         Assert.Contains("catchmoon-desktop-css", endScript);
         Assert.Contains("toggleFloatingTimer", endScript);
         Assert.Contains("data-cm-float-btn", endScript);
+        Assert.Contains("aside .brand", endScript);
+        Assert.Contains("openCloudSync", endScript);
     }
 
     [Fact]
@@ -416,6 +419,10 @@ public sealed class CatchMoonCoreTests : IDisposable
         var pageChanged = DesktopBridgeScript.ParseMessageJson(
             """{"type":"pageChanged","page":"focus"}""");
         Assert.Equal(new BridgeEvent(BridgeEventKind.PageChanged, Page: "focus"), pageChanged);
+
+        var openCloudSync = DesktopBridgeScript.ParseMessageJson(
+            """{"type":"openCloudSync"}""");
+        Assert.Equal(new BridgeEvent(BridgeEventKind.OpenCloudSync), openCloudSync);
     }
 
     [Theory]
@@ -455,5 +462,121 @@ public sealed class CatchMoonCoreTests : IDisposable
 
         var jsNullArg = DesktopBridgeScript.JsDispatchCommand("toggleTheme");
         Assert.Equal("window.__catchmoonDesktop?.dispatch(\"toggleTheme\", null);", jsNullArg);
+    }
+
+    // MARK: - CloudSync Tests
+
+    [Theory]
+    [InlineData("https://study.example.com", "https://study.example.com")]
+    [InlineData("  https://study.example.com///  ", "https://study.example.com")]
+    [InlineData("http://localhost:8787/", "http://localhost:8787")]
+    [InlineData("https://study.example.com/app/", "https://study.example.com/app")]
+    [InlineData("study.example.com", "")]
+    [InlineData("ftp://study.example.com", "")]
+    [InlineData("https://", "")]
+    [InlineData("", "")]
+    [InlineData("   ", "")]
+    public void CloudSyncConfig_NormalizedServerUrl_ValidatesAndTrims(string rawUrl, string expected)
+    {
+        var config = new CloudSyncConfig { ServerUrl = rawUrl };
+        Assert.Equal(expected, config.NormalizedServerUrl);
+    }
+
+    [Fact]
+    public void CloudSyncConfig_IsConnected_RequiresValidUrlAndToken()
+    {
+        Assert.False(new CloudSyncConfig().IsConnected);
+        Assert.False(new CloudSyncConfig { ServerUrl = "https://study.example.com", Token = "" }.IsConnected);
+        Assert.False(new CloudSyncConfig { ServerUrl = "invalid-url", Token = "tok_123" }.IsConnected);
+        Assert.True(new CloudSyncConfig { ServerUrl = "https://study.example.com/", Token = "tok_123" }.IsConnected);
+    }
+
+    [Fact]
+    public void CloudSyncStore_SaveAndLoad_RoundTripsAtomically()
+    {
+        var dir = CreateTempSubdir("cloud-sync");
+
+        // Missing config returns default disconnected state
+        var initial = CloudSyncStore.Load(dir);
+        Assert.Equal("", initial.ServerUrl);
+        Assert.Equal("", initial.Token);
+        Assert.Equal(0, initial.LastSyncedAt);
+        Assert.False(initial.IsConnected);
+
+        // Save and reload
+        var saved = new CloudSyncConfig
+        {
+            ServerUrl = "https://study.example.com/",
+            Token = "sample-bearer-token",
+            LastSyncedAt = 1_760_000_000,
+        };
+        CloudSyncStore.Save(saved, dir);
+
+        Assert.True(File.Exists(CloudSyncStore.ConfigPath(dir)));
+        var loaded = CloudSyncStore.Load(dir);
+        Assert.Equal("https://study.example.com/", loaded.ServerUrl);
+        Assert.Equal("https://study.example.com", loaded.NormalizedServerUrl);
+        Assert.Equal("sample-bearer-token", loaded.Token);
+        Assert.Equal(1_760_000_000, loaded.LastSyncedAt);
+        Assert.True(loaded.IsConnected);
+
+        // Corrupt JSON falls back cleanly to empty config
+        File.WriteAllText(CloudSyncStore.ConfigPath(dir), "{not valid json");
+        var fallback = CloudSyncStore.Load(dir);
+        Assert.False(fallback.IsConnected);
+    }
+
+    [Fact]
+    public void CloudSyncProtocol_BuildDesktopLoginUrl_FormatsAndValidates()
+    {
+        var url = CloudSyncProtocol.BuildDesktopLoginUrl("  https://study.example.com/// ", 51234, "state_abc123");
+        Assert.Equal("https://study.example.com/api/auth/desktop-login?port=51234&state=state_abc123", url);
+
+        Assert.Null(CloudSyncProtocol.BuildDesktopLoginUrl("study.example.com", 51234, "state_abc"));
+        Assert.Null(CloudSyncProtocol.BuildDesktopLoginUrl("https://study.example.com", 0, "state_abc"));
+        Assert.Null(CloudSyncProtocol.BuildDesktopLoginUrl("https://study.example.com", 70000, "state_abc"));
+        Assert.Null(CloudSyncProtocol.BuildDesktopLoginUrl("https://study.example.com", 51234, "   "));
+    }
+
+    [Fact]
+    public void CloudSyncProtocol_ValidateCallbackQuery_EnforcesConstantTimeStateMatch()
+    {
+        Assert.Equal("tok_abc", CloudSyncProtocol.ValidateCallbackQuery("  tok_abc  ", "expected-state", "expected-state"));
+        Assert.Null(CloudSyncProtocol.ValidateCallbackQuery("tok_abc", "wrong-state", "expected-state"));
+        Assert.Null(CloudSyncProtocol.ValidateCallbackQuery("tok_abc", "short", "expected-state"));
+        Assert.Null(CloudSyncProtocol.ValidateCallbackQuery("", "expected-state", "expected-state"));
+        Assert.Null(CloudSyncProtocol.ValidateCallbackQuery("   ", "expected-state", "expected-state"));
+        Assert.Null(CloudSyncProtocol.ValidateCallbackQuery(null, "expected-state", "expected-state"));
+        Assert.Null(CloudSyncProtocol.ValidateCallbackQuery("tok_abc", null, "expected-state"));
+        Assert.Null(CloudSyncProtocol.ValidateCallbackQuery("tok_abc", "expected-state", ""));
+    }
+
+    [Fact]
+    public async Task LoopbackAuthListener_AcceptsValidCallbackAndRejectsWrongState()
+    {
+        using var listener = new LoopbackAuthListener("fixed-test-state");
+        Assert.InRange(listener.Port, 1, 65535);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var waitTask = listener.WaitForTokenAsync(cts.Token, TimeSpan.FromSeconds(5));
+
+        using var client = new HttpClient();
+
+        // Wrong state gets 400 and listener keeps waiting
+        var badResponse = await client.GetAsync(
+            $"http://127.0.0.1:{listener.Port}/callback?token=tok_bad&state=wrong-state",
+            cts.Token);
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, badResponse.StatusCode);
+
+        // Matching state gets 200 with Chinese confirmation HTML and completes task with token
+        var okResponse = await client.GetAsync(
+            $"http://127.0.0.1:{listener.Port}/callback?token=tok_valid_123&state=fixed-test-state",
+            cts.Token);
+        Assert.Equal(System.Net.HttpStatusCode.OK, okResponse.StatusCode);
+        var html = await okResponse.Content.ReadAsStringAsync(cts.Token);
+        Assert.Contains("登录成功，可以关闭此标签页并返回 CatchMoon的自习室", html);
+
+        var receivedToken = await waitTask;
+        Assert.Equal("tok_valid_123", receivedToken);
     }
 }

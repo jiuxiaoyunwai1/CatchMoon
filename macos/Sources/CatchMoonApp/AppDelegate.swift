@@ -9,6 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var mainWindowController: MainWindowController!
     private var menuBarController: MenuBarController!
     private var floatingTimerPanel: FloatingTimerPanel!
+    private var cloudSyncPanel: CloudSyncPanel!
+    private var keyEventMonitor: Any?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NotificationScheduler.shared.configure()
@@ -21,13 +23,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         mainWindowController = MainWindowController(webContainer: webContainer, controller: controller)
         menuBarController = MenuBarController(controller: controller)
         floatingTimerPanel = FloatingTimerPanel(controller: controller)
+        cloudSyncPanel = CloudSyncPanel(controller: controller)
 
         controller.webContainer = webContainer
         controller.mainWindowController = mainWindowController
         controller.menuBarController = menuBarController
         controller.floatingTimerPanel = floatingTimerPanel
+        controller.cloudSyncPanel = cloudSyncPanel
 
         NSApp.mainMenu = MainMenuBuilder.buildMainMenu(target: self)
+
+        keyEventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            if flags == [.option, .shift, .command],
+               event.charactersIgnoringModifiers?.lowercased() == "s" {
+                Task { @MainActor [weak self] in
+                    self?.controller?.toggleCloudSyncPanel()
+                }
+                return nil
+            }
+            return event
+        }
 
         webContainer.loadApp()
         mainWindowController.showAndFocus()
@@ -39,6 +55,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if let monitor = keyEventMonitor {
+            NSEvent.removeMonitor(monitor)
+            keyEventMonitor = nil
+        }
         mainWindowController?.isQuitting = true
         controller?.shutdown()
         return .terminateNow

@@ -88,20 +88,32 @@ final class DesktopController: ObservableObject {
     @Published var isFloatingTimerVisible: Bool = false
     @Published var isAlwaysOnTop: Bool = false
     @Published var currentPage: String = "overview"
+    @Published var cloudConfig: CloudSyncConfig
+    @Published var cloudStatusText: String = ""
+    @Published var isAwaitingBrowserAuth: Bool = false
+    @Published var isCloudSyncing: Bool = false
 
     weak var webContainer: WebContainerView?
     weak var mainWindowController: MainWindowController?
     weak var menuBarController: MenuBarController?
     weak var floatingTimerPanel: FloatingTimerPanel?
+    weak var cloudSyncPanel: CloudSyncPanel?
 
     private var tickTimer: Timer?
     private var deliveredNotificationIDs: Set<String> = []
     private var sleepActivity: NSObjectProtocol?
     private var isWebReady: Bool = false
     private var pendingCommands: [(action: String, arg: String?)] = []
+    private var loopbackAuthServer: LoopbackAuthServer?
+    private var cloudPushTask: Task<Void, Never>?
+    private var pendingPushJSON: String?
+    private var lastSyncedStudyJSON: String?
+    private var lastPulledStudyData: StudyData?
+    private var suppressPushUntil: Date?
 
     init(persistence: PersistenceStore = PersistenceStore()) {
         self.persistence = persistence
+        self.cloudConfig = CloudSyncStore.load(from: persistence.baseDirectory)
 
         let daily = persistence.loadDailySettings()
         if let studyData = persistence.loadStudyData() {
@@ -162,6 +174,10 @@ final class DesktopController: ObservableObject {
     func shutdown() {
         tickTimer?.invalidate()
         tickTimer = nil
+        cloudPushTask?.cancel()
+        cloudPushTask = nil
+        loopbackAuthServer?.stop(notifyCancelled: false)
+        loopbackAuthServer = nil
         if let activity = sleepActivity {
             ProcessInfo.processInfo.endActivity(activity)
             sleepActivity = nil
@@ -186,11 +202,17 @@ final class DesktopController: ObservableObject {
             )
             applyThemeAcrossWindows(dark: snapshot.dark)
             menuBarController?.updateStatus(snapshot: snapshot)
+            if cloudConfig.isConnected {
+                Task { [weak self] in
+                    await self?.pullFromCloud(silent: true)
+                }
+            }
 
         case .storageSet(let key, let value):
             if key == DesktopBridgeScript.studyStorageKey {
                 try? persistence.saveRawStudyData(value)
                 refreshSnapshotFromDisk()
+                scheduleDebouncedCloudPushIfNeeded(rawJSON: value)
             } else if key == DesktopBridgeScript.dailyTimeKey {
                 try? persistence.saveDailyTime(value)
                 NotificationScheduler.shared.syncDailySchedule(time: value)
@@ -250,6 +272,9 @@ final class DesktopController: ObservableObject {
 
         case .pageChanged(let page):
             currentPage = page
+
+        case .openCloudSync:
+            showCloudSyncPanel()
         }
     }
 
@@ -331,6 +356,7 @@ final class DesktopController: ObservableObject {
         mainWindowController?.applyTheme(dark: dark)
         floatingTimerPanel?.applyTheme(dark: dark)
         menuBarController?.applyTheme(dark: dark)
+        cloudSyncPanel?.applyTheme(dark: dark)
     }
 
     // MARK: - Native Save Panel
@@ -475,5 +501,238 @@ final class DesktopController: ObservableObject {
 
     func quitApp() {
         NSApp.terminate(nil)
+    }
+
+    // MARK: - Cloud Sync & Passkey Auth
+
+    func showCloudSyncPanel() {
+        cloudSyncPanel?.showPanel()
+    }
+
+    func toggleCloudSyncPanel() {
+        cloudSyncPanel?.togglePanel()
+    }
+
+    func startBrowserPasskeyLogin(serverURL rawServerURL: String) {
+        let normalized = CloudSyncConfig(serverURL: rawServerURL).normalizedServerURL
+        guard !normalized.isEmpty else {
+            cloudStatusText = "请输入有效的 http:// 或 https:// 服务器地址"
+            return
+        }
+
+        cloudConfig.serverURL = normalized
+        try? CloudSyncStore.save(cloudConfig, to: persistence.baseDirectory)
+
+        loopbackAuthServer?.stop(notifyCancelled: false)
+        let server = LoopbackAuthServer()
+        loopbackAuthServer = server
+
+        do {
+            let port = try server.start(timeoutSeconds: 120) { [weak self] result in
+                Task { @MainActor [weak self] in
+                    self?.handleLoopbackAuthResult(result, serverURL: normalized)
+                }
+            }
+
+            guard let loginURL = LoopbackAuthServer.buildDesktopLoginURL(
+                serverURL: normalized,
+                port: port,
+                state: server.expectedState
+            ) else {
+                server.stop(notifyCancelled: false)
+                loopbackAuthServer = nil
+                cloudStatusText = "无法构建登录地址，请检查服务器配置"
+                return
+            }
+
+            isAwaitingBrowserAuth = true
+            cloudStatusText = "请在系统浏览器中完成 Passkey 验证…"
+            NSWorkspace.shared.open(loginURL)
+        } catch {
+            loopbackAuthServer = nil
+            isAwaitingBrowserAuth = false
+            cloudStatusText = error.localizedDescription
+        }
+    }
+
+    func cancelBrowserAuth() {
+        loopbackAuthServer?.stop(notifyCancelled: false)
+        loopbackAuthServer = nil
+        isAwaitingBrowserAuth = false
+        cloudStatusText = "已取消浏览器验证"
+    }
+
+    private func handleLoopbackAuthResult(_ result: Result<String, Error>, serverURL: String) {
+        loopbackAuthServer = nil
+        isAwaitingBrowserAuth = false
+
+        switch result {
+        case .success(let token):
+            cloudConfig.serverURL = serverURL
+            cloudConfig.token = token
+            try? CloudSyncStore.save(cloudConfig, to: persistence.baseDirectory)
+            cloudStatusText = "Passkey 验证成功，正在同步云端数据…"
+            NSApp.activate(ignoringOtherApps: true)
+            cloudSyncPanel?.showPanel()
+            Task { [weak self] in
+                await self?.pullFromCloud(silent: false)
+            }
+        case .failure(let error):
+            cloudStatusText = error.localizedDescription
+        }
+    }
+
+    func syncNow() {
+        guard cloudConfig.isConnected, !isCloudSyncing else { return }
+        Task { [weak self] in
+            guard let self else { return }
+            if let queuedJSON = self.pendingPushJSON {
+                self.cloudPushTask?.cancel()
+                self.cloudPushTask = nil
+                self.pendingPushJSON = nil
+                self.isCloudSyncing = true
+                self.cloudStatusText = "正在上传本地更改…"
+                await self.pushToCloud(rawJSON: queuedJSON, silent: false)
+                self.isCloudSyncing = false
+            } else {
+                await self.pullFromCloud(silent: false)
+            }
+        }
+    }
+
+    func openCloudWebPage() {
+        let normalized = cloudConfig.normalizedServerURL
+        guard !normalized.isEmpty, let url = URL(string: normalized) else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    func disconnectCloudSync() {
+        cloudPushTask?.cancel()
+        cloudPushTask = nil
+        pendingPushJSON = nil
+        loopbackAuthServer?.stop(notifyCancelled: false)
+        loopbackAuthServer = nil
+        isAwaitingBrowserAuth = false
+        isCloudSyncing = false
+        lastSyncedStudyJSON = nil
+        lastPulledStudyData = nil
+        suppressPushUntil = nil
+
+        cloudConfig.token = ""
+        cloudConfig.lastSyncedAt = 0
+        try? CloudSyncStore.save(cloudConfig, to: persistence.baseDirectory)
+        cloudStatusText = "已退出云端登录"
+    }
+
+    private func scheduleDebouncedCloudPushIfNeeded(rawJSON: String) {
+        guard cloudConfig.isConnected else { return }
+
+        if rawJSON == lastSyncedStudyJSON {
+            return
+        }
+
+        if let suppressUntil = suppressPushUntil, Date() < suppressUntil,
+           let pulled = lastPulledStudyData,
+           let incomingData = rawJSON.data(using: .utf8),
+           let incoming = try? JSONDecoder().decode(StudyData.self, from: incomingData),
+           incoming == pulled {
+            lastSyncedStudyJSON = rawJSON
+            return
+        }
+
+        pendingPushJSON = rawJSON
+        cloudPushTask?.cancel()
+        cloudPushTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                self?.pendingPushJSON = nil
+            }
+            await self?.pushToCloud(rawJSON: rawJSON, silent: true)
+        }
+    }
+
+    func pullFromCloud(silent: Bool = true) async {
+        guard cloudConfig.isConnected else { return }
+        let configSnapshot = cloudConfig
+
+        if !silent {
+            isCloudSyncing = true
+            cloudStatusText = "正在从云端拉取数据…"
+        }
+
+        let result = await CloudSyncClient.pull(config: configSnapshot)
+
+        switch result {
+        case .updated(let remoteJSON):
+            let localJSON = persistence.loadRawStudyData()
+            if remoteJSON != localJSON {
+                try? persistence.saveRawStudyData(remoteJSON)
+                lastSyncedStudyJSON = remoteJSON
+                lastPulledStudyData = persistence.loadStudyData()
+                suppressPushUntil = Date().addingTimeInterval(2.0)
+                refreshSnapshotFromDisk()
+                dispatchToWeb("applyRemoteStudy", arg: remoteJSON)
+            } else {
+                lastSyncedStudyJSON = remoteJSON
+            }
+            cloudConfig.lastSyncedAt = Date().timeIntervalSince1970
+            try? CloudSyncStore.save(cloudConfig, to: persistence.baseDirectory)
+            cloudStatusText = silent ? "" : "已与云端保持最新同步"
+
+        case .noRemoteData:
+            if let localJSON = persistence.loadRawStudyData(), !localJSON.isEmpty {
+                await pushToCloud(rawJSON: localJSON, silent: silent)
+            } else {
+                cloudConfig.lastSyncedAt = Date().timeIntervalSince1970
+                try? CloudSyncStore.save(cloudConfig, to: persistence.baseDirectory)
+                cloudStatusText = silent ? "" : "云端暂无数据，已准备就绪"
+            }
+
+        case .unauthorized:
+            handleCloudUnauthorized()
+
+        case .failed(let message):
+            if !silent {
+                cloudStatusText = "同步失败：\(message)"
+            }
+        }
+
+        if !silent {
+            isCloudSyncing = false
+        }
+    }
+
+    func pushToCloud(rawJSON: String, silent: Bool = true) async {
+        guard cloudConfig.isConnected else { return }
+        let configSnapshot = cloudConfig
+
+        let result = await CloudSyncClient.push(config: configSnapshot, rawJSON: rawJSON)
+        switch result {
+        case .success:
+            lastSyncedStudyJSON = rawJSON
+            cloudConfig.lastSyncedAt = Date().timeIntervalSince1970
+            try? CloudSyncStore.save(cloudConfig, to: persistence.baseDirectory)
+            if !silent {
+                cloudStatusText = "云端同步已完成"
+            } else if cloudStatusText.hasPrefix("同步失败") {
+                cloudStatusText = ""
+            }
+        case .failure(let error):
+            if let syncError = error as? CloudSyncError, syncError == .unauthorized {
+                handleCloudUnauthorized()
+            } else if !silent {
+                cloudStatusText = "同步失败：\(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func handleCloudUnauthorized() {
+        cloudPushTask?.cancel()
+        cloudPushTask = nil
+        pendingPushJSON = nil
+        cloudConfig.token = ""
+        try? CloudSyncStore.save(cloudConfig, to: persistence.baseDirectory)
+        cloudStatusText = "登录凭证已失效，请重新验证（离线学习不受影响）"
     }
 }

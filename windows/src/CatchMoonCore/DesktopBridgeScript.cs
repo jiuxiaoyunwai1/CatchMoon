@@ -13,6 +13,7 @@ public enum BridgeEventKind
     SaveFile,
     ToggleFloatingTimer,
     PageChanged,
+    OpenCloudSync,
 }
 
 public sealed record BridgeEvent(
@@ -133,9 +134,13 @@ public static class DesktopBridgeScript
             }
           } catch (_) {}
 
+          let setLocalStorageRaw;
           if (usingFallbackStorage) {
             const origSet = window.localStorage.setItem.bind(window.localStorage);
             const origRemove = window.localStorage.removeItem.bind(window.localStorage);
+            setLocalStorageRaw = function (key, value) {
+              origSet(String(key), String(value));
+            };
             window.localStorage.setItem = function (key, value) {
               const k = String(key);
               const v = String(value);
@@ -154,6 +159,9 @@ public static class DesktopBridgeScript
           } else {
             const origSetItem = Storage.prototype.setItem;
             const origRemoveItem = Storage.prototype.removeItem;
+            setLocalStorageRaw = function (key, value) {
+              origSetItem.call(window.localStorage, String(key), String(value));
+            };
             Storage.prototype.setItem = function (key, value) {
               origSetItem.call(this, key, value);
               if (this === window.localStorage) {
@@ -511,6 +519,18 @@ public static class DesktopBridgeScript
                   }
                   break;
                 }
+                case 'applyRemoteStudy': {
+                  if (typeof arg !== 'string' || arg.length === 0) break;
+                  try {
+                    JSON.parse(arg);
+                    setLocalStorageRaw(STUDY_KEY, arg);
+                    window.dispatchEvent(new StorageEvent('storage', {
+                      key: STUDY_KEY,
+                      newValue: arg
+                    }));
+                  } catch (_) {}
+                  break;
+                }
                 default:
                   break;
               }
@@ -611,6 +631,37 @@ public static class DesktopBridgeScript
             post({ type: 'pageChanged', page: currentPage() });
           });
 
+          let brandTapCount = 0;
+          let brandTapFirstAt = 0;
+          document.addEventListener('click', function (event) {
+            const target = event && event.target;
+            if (!target || typeof target.closest !== 'function') return;
+            if (!target.closest('aside .brand')) return;
+            const now = Date.now();
+            if (brandTapCount === 0 || (now - brandTapFirstAt) > 2200) {
+              brandTapCount = 1;
+              brandTapFirstAt = now;
+            } else {
+              brandTapCount += 1;
+            }
+            if (brandTapCount >= 5) {
+              brandTapCount = 0;
+              brandTapFirstAt = 0;
+              post({ type: 'openCloudSync' });
+            }
+          }, true);
+
+          window.addEventListener('keydown', function (event) {
+            if (event.ctrlKey && event.altKey && event.shiftKey && !event.metaKey) {
+              const key = (event.key || '').toLowerCase();
+              if (event.code === 'KeyS' || key === 's') {
+                event.preventDefault();
+                event.stopPropagation();
+                post({ type: 'openCloudSync' });
+              }
+            }
+          }, true);
+
           function notifyReady() {
             injectFloatButton();
             post({ type: 'themeChanged', dark: currentThemeIsDark() });
@@ -681,6 +732,7 @@ public static class DesktopBridgeScript
                 "toggleFloatingTimer" => new BridgeEvent(BridgeEventKind.ToggleFloatingTimer),
                 "pageChanged" when TryGetString(root, "page", out var page)
                     => new BridgeEvent(BridgeEventKind.PageChanged, Page: page),
+                "openCloudSync" => new BridgeEvent(BridgeEventKind.OpenCloudSync),
                 _ => null,
             };
         }
