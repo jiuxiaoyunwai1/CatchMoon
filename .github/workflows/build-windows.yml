@@ -77,10 +77,10 @@ jobs:
       - name: Upload Windows build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: CatchMoon-Windows-x64
+          name: CatchMoon_Study-Windows-x64
           path: |
-            build/windows-x64/CatchMoon-Windows-x64-Setup.exe
-            build/windows-x64/CatchMoon-Windows-x64-portable.zip
+            build/windows-x64/CatchMoon_Study-Windows-x64-Setup.exe
+            build/windows-x64/CatchMoon_Study-Windows-x64-portable.zip
           if-no-files-found: error
 
       - name: Upload assets to GitHub Release
@@ -90,7 +90,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release upload "${{ inputs.release_tag }}" `
-            build/windows-x64/CatchMoon-Windows-x64-Setup.exe `
-            build/windows-x64/CatchMoon-Windows-x64-portable.zip `
+            build/windows-x64/CatchMoon_Study-Windows-x64-Setup.exe `
+            build/windows-x64/CatchMoon_Study-Windows-x64-portable.zip `
             --clobber
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
