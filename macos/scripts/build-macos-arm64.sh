@@ -90,7 +90,9 @@ fi
 
 # 4. Build Swift release binary strictly for Apple Silicon (arm64)
 log "Building ${EXECUTABLE_NAME} (release, arm64)..."
-swift build -c release --arch arm64 --package-path "${MACOS_DIR}"
+swift build -c release --arch arm64 --package-path "${MACOS_DIR}" \
+  -Xswiftc -file-prefix-map -Xswiftc "${REPO_ROOT}=CatchMoon" \
+  -Xswiftc -debug-prefix-map -Xswiftc "${REPO_ROOT}=CatchMoon"
 
 BIN_DIR="$(swift build -c release --arch arm64 --package-path "${MACOS_DIR}" --show-bin-path)"
 BUILT_BIN="${BIN_DIR}/${EXECUTABLE_NAME}"
@@ -114,6 +116,14 @@ mkdir -p \
 
 cp "${BUILT_BIN}" "${APP_BUNDLE}/Contents/MacOS/${EXECUTABLE_NAME}"
 chmod 755 "${APP_BUNDLE}/Contents/MacOS/${EXECUTABLE_NAME}"
+log "Stripping local debug symbols from binary..."
+strip "${APP_BUNDLE}/Contents/MacOS/${EXECUTABLE_NAME}"
+if strings -a "${APP_BUNDLE}/Contents/MacOS/${EXECUTABLE_NAME}" | grep -q "/Users/"; then
+  fail "Local /Users/ path leaked into release binary strings."
+fi
+if nm -pa "${APP_BUNDLE}/Contents/MacOS/${EXECUTABLE_NAME}" 2>/dev/null | grep -q "/Users/"; then
+  fail "Local /Users/ path leaked into release binary symbol table."
+fi
 cp "${INFO_PLIST}" "${APP_BUNDLE}/Contents/Info.plist"
 cp "${ICON_FILE}" "${APP_BUNDLE}/Contents/Resources/AppIcon.icns"
 cp -R "${DIST_DIR}/." "${APP_BUNDLE}/Contents/Resources/web/"

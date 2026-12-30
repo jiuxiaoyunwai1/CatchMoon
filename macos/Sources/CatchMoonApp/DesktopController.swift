@@ -137,8 +137,7 @@ final class DesktopController: ObservableObject {
 
         let searchBases: [URL] = [
             URL(fileURLWithPath: fm.currentDirectoryPath, isDirectory: true),
-            Bundle.main.bundleURL.deletingLastPathComponent(),
-            URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            Bundle.main.bundleURL.deletingLastPathComponent()
         ]
 
         for base in searchBases {
