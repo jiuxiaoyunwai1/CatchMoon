@@ -72,7 +72,7 @@ public final class NotificationScheduler: NSObject, UNUserNotificationCenterDele
         components.minute = minute
 
         let content = UNMutableNotificationContent()
-        content.title = "CatchMoon的自习室 · 每日学习提醒"
+        content.title = "CatChMoon · 每日学习提醒"
         content.body = "到学习时间了，看看今天的计划吧。"
         content.sound = .default
         content.userInfo = ["page": "plans"]

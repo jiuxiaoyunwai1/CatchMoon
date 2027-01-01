@@ -192,7 +192,7 @@ public sealed class LoopbackAuthListener : IDisposable
         <head>
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width,initial-scale=1" />
-          <title>CatchMoon_Study - 登录成功</title>
+          <title>CatchMoon的自习室 - 登录成功</title>
           <style>
             body {
               margin: 0;
@@ -230,7 +230,7 @@ public sealed class LoopbackAuthListener : IDisposable
         <body>
           <div class="card">
             <h1>验证成功</h1>
-            <p>登录成功，可以关闭此标签页并返回 CatchMoon_Study</p>
+            <p>登录成功，可以关闭此标签页并返回 CatchMoon的自习室</p>
           </div>
         </body>
         </html>
@@ -242,7 +242,7 @@ public sealed class LoopbackAuthListener : IDisposable
         <head>
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width,initial-scale=1" />
-          <title>CatchMoon_Study - 验证失败</title>
+          <title>CatchMoon的自习室 - 验证失败</title>
           <style>
             body {
               margin: 0;
@@ -270,7 +270,7 @@ public sealed class LoopbackAuthListener : IDisposable
         <body>
           <div class="card">
             <h1>验证未通过</h1>
-            <p>回调参数无效或状态不匹配，请返回 CatchMoon_Study 重试。</p>
+            <p>回调参数无效或状态不匹配，请返回 CatchMoon的自习室 重试。</p>
           </div>
         </body>
         </html>

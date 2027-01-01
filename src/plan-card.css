@@ -1,0 +1,63 @@
+/* Show both cards for a two-plan day. Longer lists feature the active plan. */
+.day-plan.blue { --plan-ink: #446985; --plan-paper: #eaf2f7 }
+.day-plan.purple { --plan-ink: #715888; --plan-paper: #f3edf8 }
+.day-plan.orange { --plan-ink: #a04e45; --plan-paper: #fceee8 }
+.day-plan.green { --plan-ink: #596f45; --plan-paper: #f0f3e7 }
+[data-theme=dark] .day-plan.blue { --plan-ink: #afcee8; --plan-paper: #303e50 }
+[data-theme=dark] .day-plan.purple { --plan-ink: #dcc0f2; --plan-paper: #45364f }
+[data-theme=dark] .day-plan.orange { --plan-ink: #ffb5a7; --plan-paper: #50353b }
+[data-theme=dark] .day-plan.green { --plan-ink: #c2d6a5; --plan-paper: #394237 }
+.today-plans .tasks { container-type: inline-size; margin-block: 14px }
+.today-plans .day-plan { display: block; flex-shrink: 0 }
+.day-plan.featured { background: linear-gradient(105deg, color-mix(in srgb, var(--plan-paper) 78%, var(--surface)), var(--plan-paper)); border: none; padding: 15px 20px 17px; border-radius: 15px; margin-bottom: 6px }
+.day-plan .tick { margin: 0; color: var(--plan-ink) }
+.day-plan .tick span { border-color: currentColor }
+.plan-kicker, .plan-actions, .plan-row, .plan-expand, .plan-fold, .plan-start, .compact-tools, .plan-edit { display: flex; align-items: center }
+.plan-kicker { font-size: 13px; font-weight: 550; color: var(--plan-ink); gap: 4px }
+.plan-kicker .tick { margin: -8px 0 -8px -6px }
+.plan-kicker span, .plan-heading, .plan-expand span { overflow-wrap: anywhere }
+.plan-kicker strong { margin-left: auto; white-space: nowrap; font-weight: 650; letter-spacing: .5px; font-size: 14px }
+.plan-summary { position: relative; padding-right: 99px }
+.plan-art { position: absolute; right: -4px; bottom: 0; width: 90px; height: 86px; pointer-events: none; user-select: none }
+.plan-heading { font: 700 20px/1.5 'Songti SC', 'Noto Serif CJK SC', 'STSong', serif; text-align: left; margin: 7px 0 12px; max-width: 100%; min-height: 30px }
+.plan-heading:hover, .plan-expand:hover span { color: var(--plan-ink) }
+.plan-actions, .compact-tools { flex-wrap: wrap; gap: 5px 16px }
+.plan-start, .plan-fold, .plan-edit { min-height: 37px; gap: 6px; color: var(--plan-ink); font-size: 13px; font-weight: 550 }
+.plan-start { color: var(--surface); background: var(--plan-ink); padding-inline: 16px; border-radius: 30px; font-variant-numeric: tabular-nums }
+.plan-start:hover { filter: brightness(1.1) }
+.plan-fold:hover, .plan-edit:hover { text-decoration: underline; text-underline-offset: 4px }
+.day-plan [aria-expanded=true] > svg { transform: rotate(180deg) }
+.plan-resources:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-top: 12px }
+.day-plan .task-link { border-color: transparent; color: var(--plan-ink); background: var(--surface); min-height: 34px; padding: 4px 10px; font-size: 13px; border-radius: 8px }
+.day-plan .task-link span { white-space: normal; overflow-wrap: anywhere }
+.day-plan .task-link:hover { border-color: currentColor }
+.day-plan.compact { padding-block: 4px }
+.plan-row { gap: 9px }
+.plan-expand { flex: 1; min-height: 46px; gap: 10px; text-align: left; color: var(--body); font-weight: 500; font-size: 14px; line-height: 1.6 }
+.plan-expand small { margin-left: auto; white-space: nowrap; font-weight: 400; font-size: 13px }
+.plan-expand small, .plan-expand svg { color: var(--muted) }
+.day-plan.featured + .day-plan.featured { margin-top: 6px }
+.day-plan.complete .plan-heading, .day-plan.complete .plan-expand span { text-decoration: line-through; color: var(--muted) }
+.day-plan.complete .tick span { background: var(--plan-ink); color: var(--surface) }
+.compact .plan-resources { padding: 2px 0 10px 40px }
+.compact .task-link { background: var(--plan-paper) }
+.compact-tools { width: 100% }
+@container (max-width: 446px) {
+  .day-plan.featured { padding: 12px 14px 14px }
+  .plan-heading { font-size: 18px; margin: 5px 0 9px }
+  .plan-summary { padding-right: 74px }
+  .plan-art { width: 70px; height: 70px }
+  .plan-start { padding-inline: 12px }
+  .plan-actions { column-gap: 10px }
+  .plan-row { gap: 4px }
+  .plan-expand { gap: 5px; font-size: 13px }
+  .plan-expand small { font-size: 12px }
+}
+@container (max-width: 333px) {
+  .plan-summary { padding-right: 0 }
+  .plan-heading { max-width: calc(100% - 55px); min-height: 48px }
+  .plan-art { width: 54px; height: 54px; bottom: auto; top: -3px }
+  .plan-actions { gap: 5px 9px }
+  .plan-start, .plan-fold { font-size: 12px }
+}
+.topic .vocab-time { display: block; color: var(--sub); font-size: 12px; margin-top: 2px }

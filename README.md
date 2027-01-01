@@ -1,8 +1,6 @@
-# CatchMoon_Study
+# CatchMoon的自习室
 
 为数学二、英语二、政治和计算机 408 备考设计的个人学习手账。首页把考研倒计时、今日任务和番茄钟放在一起，方便从一项计划直接开始专注。
-
-> Windows 原生版已更名为 **CatchMoon_Study**（v1.1.1），并修复新版 WebView2 下虚拟主机根路径无法加载的问题；macOS / iPadOS 原生工程沿用原名称。
 
 ![暖色手账界面，展示示例学习计划和番茄钟](previews/desktop.png)
 
@@ -59,8 +57,8 @@ swift test --package-path macos
 ### 安装与构建
 
 前往 [Releases 页面](https://github.com/jiuxiaoyunwai1/CatchMoon/releases) 下载：
-- `CatchMoon_Study-Windows-x64-Setup.exe`（安装向导，默认安装到 `D:\Program Files\CatchMoon`，自动创建开始菜单与桌面快捷方式）
-- `CatchMoon_Study-Windows-x64-portable.zip`（免安装便携版，解压后直接运行 `CatchMoon_Study.exe`）
+- `CatchMoon-Windows-x64-Setup.exe`（安装向导，自动创建开始菜单与桌面快捷方式）
+- `CatchMoon-Windows-x64-portable.zip`（免安装便携版，解压后直接运行 `CatchMoon的自习室.exe`）
 
 在 Windows 上从源码构建（需 .NET 8 SDK、Node.js 22 及可选 Inno Setup 6）：
 

@@ -29,7 +29,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "CatchMoon的自习室"
+        window.title = "CatChMoon"
         window.minSize = NSSize(width: 920, height: 640)
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden

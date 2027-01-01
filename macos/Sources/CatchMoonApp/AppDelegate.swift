@@ -125,7 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
         NSApp.activate(ignoringOtherApps: true)
         NSApp.orderFrontStandardAboutPanel(options: [
-            .applicationName: "CatchMoon的自习室",
+            .applicationName: "CatChMoon",
             .applicationVersion: version,
             .version: build,
             .credits: credits

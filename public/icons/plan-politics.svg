@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="112" viewBox="0 0 124 112">
+ <defs>
+  <filter id="pencil" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+   <feTurbulence type="fractalNoise" baseFrequency=".34" numOctaves="3" seed="12" result="paper"/>
+   <feDisplacementMap in="SourceGraphic" in2="paper" scale="1.6" xChannelSelector="R" yChannelSelector="B" result="sketch"/>
+   <feColorMatrix in="paper" values="0 0 0 0 0.35 0 0 0 0 0.24 0 0 0 0 0.17 .65 0 0 0 -.23" result="grain"/>
+   <feComposite in="grain" in2="sketch" operator="atop"/>
+  </filter>
+  <pattern id="hatch" width="5" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(34)">
+   <path d="M1 0v8m2-4v4" stroke="#904f40" stroke-width=".9" opacity=".25"/>
+  </pattern>
+  <path id="shine" d="M0-7Q1-1 5 0Q1 1 0 7Q-1 1-5 0Q-1-1 0-7" fill="#f7cb77" stroke="#b57c40" stroke-width="1.2"/>
+ </defs>
+ <ellipse cx="62" cy="99" rx="48" ry="5" fill="#904f40" opacity=".11"/>
+ <g filter="url(#pencil)" stroke="#904f40" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+
+  <use href="#shine" x="104" y="24"/><use href="#shine" x="12" y="62"/>
+  <g transform="rotate(-9 60 55)">
+   <path d="m34 62-14 34 19-4 9 13 13-36m6-4 9 40 11-14 18 5-15-37" fill="#ce7262"/>
+   <path d="m34 62-14 34 19-4 9 13 13-36m6-4 9 40 11-14 18 5-15-37" fill="url(#hatch)"/>
+   <path d="m40 70-8 19m16-13-5 14m39-19 5 13" stroke="#ffcb8d"/>
+   <circle cx="61" cy="44" r="36" fill="#efb16b"/>
+   <circle cx="61" cy="44" r="31" fill="#d67664"/>
+   <circle cx="61" cy="44" r="31" fill="url(#hatch)" />
+   <circle cx="61" cy="44" r="27" fill="none" stroke="#ffdf92" stroke-width="1.6" stroke-dasharray="2 4"/>
+   <path d="m61 21 7 15 16 2-12 12 3 16-14-8-15 8 3-16-12-12 17-2Z" fill="#ffe2a2"/>
+   <path d="M61 24v20l-12 18 12-6 12 6-4-13 12-10-14-1Z" fill="#f2b45c" stroke="none"/>
+  </g>
+ </g>
+</svg>

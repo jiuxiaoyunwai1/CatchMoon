@@ -66,7 +66,7 @@ struct MenuBarPopoverView: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(palette.brand)
 
-            Text("CatchMoon的自习室")
+            Text("CatChMoon")
                 .font(.system(size: 13.5, weight: .semibold))
                 .foregroundStyle(palette.text)
                 .lineLimit(1)

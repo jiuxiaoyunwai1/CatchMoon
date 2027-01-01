@@ -532,7 +532,7 @@ public final class LoopbackAuthServer: @unchecked Sendable {
     <head>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <title>登录成功 - CatchMoon的自习室</title>
+      <title>登录成功 - CatChMoon</title>
       <style>
         body {
           margin: 0;
@@ -583,7 +583,7 @@ public final class LoopbackAuthServer: @unchecked Sendable {
       <div class="card">
         <div class="badge">✓</div>
         <h1>登录成功</h1>
-        <p>登录成功，可以关闭此标签页并返回 CatchMoon的自习室</p>
+        <p>登录成功，可以关闭此标签页并返回 CatChMoon</p>
       </div>
     </body>
     </html>
@@ -594,7 +594,7 @@ public final class LoopbackAuthServer: @unchecked Sendable {
     <html lang="zh-CN">
     <head>
       <meta charset="utf-8" />
-      <title>验证失败 - CatchMoon的自习室</title>
+      <title>验证失败 - CatChMoon</title>
       <style>
         body {
           margin: 0;
@@ -620,7 +620,7 @@ public final class LoopbackAuthServer: @unchecked Sendable {
     <body>
       <div class="card">
         <h2>验证参数无效</h2>
-        <p>请返回 CatchMoon的自习室 重新发起验证。</p>
+        <p>请返回 CatChMoon 重新发起验证。</p>
       </div>
     </body>
     </html>

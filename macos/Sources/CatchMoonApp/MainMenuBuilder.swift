@@ -8,16 +8,16 @@ enum MainMenuBuilder {
 
         // 1. App Menu
         let appMenuItem = NSMenuItem()
-        let appMenu = NSMenu(title: "CatchMoon的自习室")
-        appMenu.addItem(makeItem("关于 CatchMoon的自习室", action: #selector(AppDelegate.showAboutPanel(_:)), target: target))
+        let appMenu = NSMenu(title: "CatChMoon")
+        appMenu.addItem(makeItem("关于 CatChMoon", action: #selector(AppDelegate.showAboutPanel(_:)), target: target))
         appMenu.addItem(.separator())
         appMenu.addItem(makeItem("个人设置…", action: #selector(AppDelegate.openSettings(_:)), keyEquivalent: ",", target: target))
         appMenu.addItem(.separator())
-        appMenu.addItem(makeItem("隐藏 CatchMoon的自习室", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h", target: NSApp))
+        appMenu.addItem(makeItem("隐藏 CatChMoon", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h", target: NSApp))
         appMenu.addItem(makeItem("隐藏其他", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h", modifiers: [.option, .command], target: NSApp))
         appMenu.addItem(makeItem("显示全部", action: #selector(NSApplication.unhideAllApplications(_:)), target: NSApp))
         appMenu.addItem(.separator())
-        appMenu.addItem(makeItem("退出 CatchMoon的自习室", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q", target: NSApp))
+        appMenu.addItem(makeItem("退出 CatChMoon", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q", target: NSApp))
         appMenuItem.submenu = appMenu
         mainMenu.addItem(appMenuItem)
 

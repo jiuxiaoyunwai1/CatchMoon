@@ -712,7 +712,7 @@ final class CatchMoonCoreTests: XCTestCase {
         let http = try XCTUnwrap(response as? HTTPURLResponse)
         XCTAssertEqual(http.statusCode, 200)
         let html = String(data: data, encoding: .utf8) ?? ""
-        XCTAssertTrue(html.contains("登录成功，可以关闭此标签页并返回 CatchMoon的自习室"))
+        XCTAssertTrue(html.contains("登录成功，可以关闭此标签页并返回 CatChMoon"))
 
         await fulfillment(of: [tokenReceived], timeout: 5.0)
         switch resultBox.get() {

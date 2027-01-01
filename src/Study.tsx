@@ -4,6 +4,8 @@ import { clock, daysBetween, duration, fmt, freshTimer, local, modes, percent, s
 import { Meter, Nothing, PanelTitle, SubjectIcon, SubjectSelect, SubjectTag, useApp } from './ui'
 import { Sketch } from './Sketch'
 import Scenery from './Scenery'
+import { TodayPlans } from './TodayPlans'
+import { planTitle } from './plan-title'
 import { Chart, LogList } from './Records'
 
 function Countdown() {
@@ -81,18 +83,21 @@ function Metrics({ plans }: { plans: Plan[] }) {
 function PlanList({ plans, full = false }: { plans: Plan[]; full?: boolean }) {
   const { d, update, startPlan, show } = useApp()
   if (!plans.length) return <Nothing>还没有计划，添加一个学习任务吧</Nothing>
-  return <div className="tasks">{plans.map(p => <div className={'task' + (p.done ? ' complete' : '') + (p.links?.length ? ' has-links' : '')} key={p.id}>
-    <button className="tick" role="checkbox" aria-checked={p.done} aria-label={p.title} onClick={() => update({ plans: d.plans.map(q => p.id === q.id ? { ...q, done: !q.done } : q) })}>
-      <span>{p.done && <Check size={14} strokeWidth={3}/>}</span>
-    </button>
-    <div className="task-body">
-      <button className="task-detail" onClick={() => show({ kind: 'plan', item: p })} title={p.title}><SubjectTag id={p.subject}/><span className="task-name">{p.title}</span></button>
-      {!!p.links?.length && <div className="task-links">{p.links.map((link, i) => <a key={i} className="task-link" href={link.url} target="_blank" rel="noopener noreferrer" title={link.url}><ExternalLink size={12} /><span>{link.label}</span></a>)}</div>}
+  return <div className="tasks">{plans.map(p => {
+    const label = planTitle(p)
+    return <div className={'task' + (p.done ? ' complete' : '') + (p.links?.length ? ' has-links' : '')} key={p.id}>
+      <button className="tick" role="checkbox" aria-checked={p.done} aria-label={label} onClick={() => update({ plans: d.plans.map(q => p.id === q.id ? { ...q, done: !q.done } : q) })}>
+        <span>{p.done && <Check size={14} strokeWidth={3}/>}</span>
+      </button>
+      <div className="task-body">
+        <button className="task-detail" onClick={() => show({ kind: 'plan', item: p })} title={label}><SubjectTag id={p.subject}/><span className="task-name">{label}</span></button>
+        {!!p.links?.length && <div className="task-links">{p.links.map((link, i) => <a key={i} className="task-link" href={link.url} target="_blank" rel="noopener noreferrer" title={link.url}><ExternalLink size={12} /><span>{link.label}</span></a>)}</div>}
+      </div>
+      <span className="minutes"><Clock3 size={14}/>{p.minutes} 分钟</span>
+      <button className="task-play" title="开始专注" aria-label={'专注：' + label} onClick={() => startPlan(p)}><Play size={11} fill="currentColor" /></button>
+      {full && <button className="icon" aria-label={'编辑：' + label} onClick={() => show({ kind: 'plan', item: p })}><Ellipsis size={18} /></button>}
     </div>
-    <span className="minutes"><Clock3 size={14}/>{p.minutes} 分钟</span>
-    <button className="task-play" title="开始专注" aria-label={'专注：' + p.title} onClick={() => startPlan(p)}><Play size={11} fill="currentColor" /></button>
-    {full && <button className="icon" aria-label={'编辑：' + p.title} onClick={() => show({ kind: 'plan', item: p })}><Ellipsis size={18} /></button>}
-  </div>)}</div>
+  })}</div>
 }
 
 export function PlansPage() {
@@ -142,13 +147,14 @@ function SubjectSummary() {
 
 export function SubjectsPage() {
   const { d, show } = useApp()
+  const vocabMinutes = sum(d.logs.filter(l => l.subject === 1 && l.id.startsWith('vf-time-')).map(l => l.minutes))
   return <div className="equal-grid">{subjects.map((s, i) => {
     const { total, done, pct } = progress(d.topics[i])
     return <section key={i} className={'card panel subject-panel ' + s.color}>
       <PanelTitle extra={<b className="subject-percent">{pct}%</b>}><SubjectIcon id={i} />{s.name}</PanelTitle>
       <Meter value={pct}/><div className="plan-info">已完成 {done} / {total} 单元 <span>累计 {duration(sum(d.logs.filter(l => l.subject === i).map(l => l.minutes)))}</span></div>
       {d.topics[i].map((p, j) => <button key={j} className="topic" onClick={() => show({ kind: 'topic', subject: i, index: j })}>
-        <span>{s.topics[j]}</span><small>{p.done} / {p.total}</small><Pencil size={15}/>
+        <span>{s.topics[j]}{i === 1 && j === 0 && vocabMinutes > 0 && <span className="vocab-time">刷词同步 · {duration(vocabMinutes)}</span>}</span><small>{p.done} / {p.total}</small><Pencil size={15}/>
       </button>)}
     </section>
   })}</div>
@@ -194,7 +200,7 @@ function Pomodoro({ full = false }: { full?: boolean }) {
       </label> : <span>{t.end ? modes[t.mode] + '中' : active ? '已暂停' : t.mode ? modes[t.mode] : '专注时间'}</span>}
     </div>
     {(full || activePlan || active) && !t.mode && <div className="focus-target">
-      {activePlan ? <><SubjectTag id={t.subject}/><span>{t.label}</span>{!active && <button className="icon" aria-label="解除计划关联" onClick={() => update({ timer: { ...t, plan: '', label: '' } })}><X size={16}/></button>}</> : <><span>专注科目</span>{active ? <SubjectTag id={t.subject}/> : <SubjectSelect value={t.subject} onChange={subject => update({ timer: { ...t, subject } })}/>}</>}
+      {activePlan ? <><SubjectTag id={t.subject}/><span>{planTitle(activePlan)}</span>{!active && <button className="icon" aria-label="解除计划关联" onClick={() => update({ timer: { ...t, plan: '', label: '' } })}><X size={16}/></button>}</> : <><span>专注科目</span>{active ? <SubjectTag id={t.subject}/> : <SubjectSelect value={t.subject} onChange={subject => update({ timer: { ...t, subject } })}/>}</>}
     </div>}
     <div className="timer-actions"><button className="primary" onClick={toggle}>{t.end ? <Pause size={17} fill="currentColor"/> : <Play size={16} fill="currentColor"/>}{t.end ? '暂停' : active ? '继续' : '开始'}{t.mode ? '休息' : '专注'}</button><button className="reset" aria-label="重置计时" title="重置计时" onClick={() => reset(t.mode)}><RotateCcw size={18}/></button></div>
     {full && <p className="muted">今日完成 {d.logs.filter(l => l.date === today && l.focused).length} 个番茄 · 每完成一次专注自动记录时长</p>}
@@ -213,14 +219,13 @@ export function FocusPage() {
 export function Overview() {
   const { d, today, show } = useApp()
   const plans = d.plans.filter(p => p.date === today)
-  const visible = plans.length > 5 ? [...plans].sort((a, b) => Number(a.done) - Number(b.done)).slice(0, 5) : plans
   return <div className="stack overview">
     <Countdown />
     <Metrics plans={plans}/>
     <div className="dashboard-grid">
       <section className="card panel today-plans">
         <PanelTitle page="plans" count={`${plans.filter(p => p.done).length}/${plans.length}`}><Sketch name="plans" />今日计划</PanelTitle>
-        <PlanList plans={visible}/>
+        <TodayPlans plans={plans}/>
         <button className="add-plan" onClick={() => show({ kind: 'plan' })}><Plus size={17}/>添加计划</button>
       </section>
       <Pomodoro/>

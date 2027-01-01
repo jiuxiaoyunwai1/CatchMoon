@@ -6,11 +6,13 @@ import { clock, dayKey, finishTimer, fmt, freshTimer, initial, modes, parseBacku
 import { emitTimerReminder, pendingReminders } from './reminders'
 import { useDailyReminder } from './daily'
 import Scenery from './Scenery'
+import { planTitle } from './plan-title'
 import { Overview, FocusPage, PlansPage, SubjectsPage } from './Study'
 import { CalendarPage, MistakesPage, StatsPage } from './Records'
 import { Dialog } from './Dialog'
 import { Sketch } from './Sketch'
 import './style.css'
+import './plan-card.css'
 
 const views = { overview: Overview, plans: PlansPage, subjects: SubjectsPage, focus: FocusPage, stats: StatsPage, calendar: CalendarPage, mistakes: MistakesPage }
 function pageFromHash(): Page {
@@ -52,6 +54,7 @@ function App() {
   const greeting = hour < 5 ? '夜深了' : hour < 12 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好'
   const t = d.timer
   const active = !!t.end || t.remaining < d.lengths[t.mode] * 60000
+  const linkedPlan = active && t.plan ? d.plans.find(plan => plan.id === t.plan) : undefined
   const checkDays = [...new Set([...d.checkins, ...d.examples])]
   const reminders = useMemo(() => pendingReminders(d, today), [d, today])
   const View = views[page]
@@ -146,15 +149,15 @@ function App() {
     return () => { clearInterval(interval); window.removeEventListener('focus', tick); document.removeEventListener('visibilitychange', tick) }
   }, [t.end, exited])
   useEffect(() => {
-    if (exited) { document.title = '已退出 · CatchMoon_Study'; return }
-    document.title = (t.end ? clock(Math.max(0, t.end - now)) + ' · ' : '') + pages[page][0] + ' - CatchMoon_Study'
+    if (exited) { document.title = '已退出 · CatchMoon Study'; return }
+    document.title = (t.end ? clock(Math.max(0, t.end - now)) + ' · ' : '') + pages[page][0] + ' - CatchMoon Study'
     if (t.end && now >= t.end) completeTimer()
   }, [now, t, page, d.lengths, exited])
 
   if (exited) return <main className="exit-page">
     <section className="card exit-card">
       <div className="exit-art"><Scenery /></div>
-      <h1>已退出 CatchMoon_Study</h1>
+      <h1>已退出 CatchMoon Study</h1>
       {failed ? <p role="alert" className="error">当前更改未保存，请返回并{blocked?.raw != null ? '导出原始数据' : '导出备份'}。</p> :
         <p>学习记录已保存在当前浏览器。<br/>可以关闭此页面，或随时回来继续学习。</p>}
       <button className="primary" onClick={resume} autoFocus>继续学习<ArrowRight size={17}/></button>
@@ -164,7 +167,7 @@ function App() {
   return <AppContext.Provider value={{ d, today, now, checkDays, page, update, navigate, show, toast, startPlan, check, reminders, dailyTime: daily.time, exit, failed, rawBackup: blocked?.raw ?? null }}>
     {menu && <button aria-label="关闭导航" className="shade" onClick={() => setMenu(false)} />}
     <aside className={menu ? 'open' : ''}>
-      <button className="brand" onClick={() => navigate('overview')} aria-label="CatchMoon_Study 首页"><Sketch name="palette" /><strong>CatchMoon<small>_Study</small></strong></button>
+      <button className="brand" onClick={() => navigate('overview')} aria-label="CatchMoon Study 首页"><Sketch name="palette" /><strong>CatchMoon<small>Study</small></strong></button>
       <nav>{(Object.keys(pages) as Page[]).map(to => {
         const [label, Icon] = pages[to]
         return <button key={to} className={'nav-item' + (page === to ? ' selected' : '')} title={label} aria-label={label} aria-current={page === to ? 'page' : undefined} onClick={() => navigate(to)}>
@@ -196,7 +199,7 @@ function App() {
             </div></>}
           </div>
           <span className="divider" />
-          <button className="exit-button" title="退出 CatchMoon_Study" aria-haspopup="dialog" onClick={() => show({ kind: 'exit' })}><LogOut size={18}/>退出</button>
+          <button className="exit-button" title="退出 CatchMoon Study" aria-haspopup="dialog" onClick={() => show({ kind: 'exit' })}><LogOut size={18}/>退出</button>
         </div>
       </header>
       {failed && <div role="alert" className="alert"><CircleAlert size={18}/>{blocked?.raw != null
@@ -212,7 +215,7 @@ function App() {
         }}>查看今日计划</button>
         <button className="icon" aria-label="关闭每日提醒" onClick={daily.dismiss}><X /></button>
       </div>}
-      {active && page !== 'focus' && page !== 'overview' && <button className="timer-strip" onClick={() => navigate('focus')}><Timer size={16}/>{modes[t.mode]}{t.end ? '中' : '已暂停'} · {clock(t.end ? Math.max(0, t.end - now) : t.remaining)}<span>{t.label}</span></button>}
+      {active && page !== 'focus' && page !== 'overview' && <button className="timer-strip" onClick={() => navigate('focus')}><Timer size={16}/>{modes[t.mode]}{t.end ? '中' : '已暂停'} · {clock(t.end ? Math.max(0, t.end - now) : t.remaining)}<span>{linkedPlan ? planTitle(linkedPlan) : t.label}</span></button>}
       <View key={viewKey} />
     </div></main>
     {popup && <Dialog key={popup.kind} popup={popup} />}

@@ -6,13 +6,13 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>CatchMoon_Study</AssemblyName>
+    <AssemblyName>CatchMoon的自习室</AssemblyName>
     <RootNamespace>CatchMoonApp</RootNamespace>
     <ApplicationIcon>..\..\Resources\AppIcon.ico</ApplicationIcon>
-    <Version>1.1.1</Version>
-    <Product>CatchMoon_Study</Product>
+    <Version>1.1.0</Version>
+    <Product>CatchMoon的自习室</Product>
     <Company>CatchMoon</Company>
-    <Description>CatchMoon_Study - Windows 原生桌面客户端</Description>
+    <Description>CatchMoon的自习室 - Windows 原生桌面客户端</Description>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
 

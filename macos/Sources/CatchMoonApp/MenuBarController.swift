@@ -45,7 +45,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         guard let button = statusItem.button else { return }
 
         let symbolName = snapshot.timerRunning ? "timer" : "moon.stars.fill"
-        if let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "CatchMoon的自习室") {
+        if let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "CatChMoon") {
             let config = NSImage.SymbolConfiguration(pointSize: 13.5, weight: .medium)
             let configured = image.withSymbolConfiguration(config) ?? image
             configured.isTemplate = true
@@ -72,11 +72,11 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         }
 
         if snapshot.timerRunning {
-            button.toolTip = "CatchMoon的自习室 · \(snapshot.timerModeTitle)中 \(snapshot.formattedClock)"
+            button.toolTip = "CatChMoon · \(snapshot.timerModeTitle)中 \(snapshot.formattedClock)"
         } else if snapshot.timerActive {
-            button.toolTip = "CatchMoon的自习室 · 已暂停 \(snapshot.formattedClock)"
+            button.toolTip = "CatChMoon · 已暂停 \(snapshot.formattedClock)"
         } else {
-            button.toolTip = "CatchMoon的自习室 · 今日已学 \(snapshot.formattedStudyDuration)"
+            button.toolTip = "CatChMoon · 今日已学 \(snapshot.formattedStudyDuration)"
         }
     }
 

@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build and package CatchMoon的自习室 for Apple Silicon (arm64 only).
+# Build and package CatChMoon for Apple Silicon (arm64 only).
 # Produces:
-#   build/macos-arm64/CatchMoon的自习室.app
-#   build/macos-arm64/CatchMoon-macOS-arm64.zip
-#   build/macos-arm64/CatchMoon-macOS-arm64.dmg
+#   build/macos-arm64/CatChMoon.app
+#   build/macos-arm64/CatChMoon-macOS-arm64.zip
+#   build/macos-arm64/CatChMoon-macOS-arm64.dmg
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
-APP_DISPLAY_NAME="CatchMoon的自习室"
+APP_DISPLAY_NAME="CatChMoon"
 EXECUTABLE_NAME="CatchMoonApp"
 MACOS_DIR="${REPO_ROOT}/macos"
 DIST_DIR="${REPO_ROOT}/dist"
@@ -20,8 +20,8 @@ ICON_SCRIPT="${MACOS_DIR}/scripts/generate-icon.py"
 
 OUT_DIR="${REPO_ROOT}/build/macos-arm64"
 APP_BUNDLE="${OUT_DIR}/${APP_DISPLAY_NAME}.app"
-ZIP_PATH="${OUT_DIR}/CatchMoon-macOS-arm64.zip"
-DMG_PATH="${OUT_DIR}/CatchMoon-macOS-arm64.dmg"
+ZIP_PATH="${OUT_DIR}/CatChMoon-macOS-arm64.zip"
+DMG_PATH="${OUT_DIR}/CatChMoon-macOS-arm64.dmg"
 
 REGEN_ICON=0
 

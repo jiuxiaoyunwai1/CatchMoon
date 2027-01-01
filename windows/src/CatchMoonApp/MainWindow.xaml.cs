@@ -159,13 +159,13 @@ public partial class MainWindow : Window
     {
         ShowOverlayMessage(
             "需要安装 Microsoft Edge WebView2 运行时",
-            "CatchMoon_Study 依赖系统内置的 Microsoft Edge WebView2 运行时。请下载安装后重新启动应用。",
+            "CatchMoon的自习室依赖系统内置的 Microsoft Edge WebView2 运行时。请下载安装后重新启动应用。",
             showDownloadButton: true);
 
         WpfMessageBoxResult result = WpfMessageBox.Show(
             this,
             "未检测到 Microsoft Edge WebView2 运行时，无法显示自习室页面。\n\n是否立即打开微软官方下载页面？",
-            "CatchMoon_Study",
+            "CatchMoon的自习室",
             WpfMessageBoxButton.YesNo,
             WpfMessageBoxImage.Information);
 

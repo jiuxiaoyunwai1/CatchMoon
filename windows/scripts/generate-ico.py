@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Windows multi-size AppIcon.ico for CatchMoon_Study.
+"""Generate Windows multi-size AppIcon.ico for CatchMoon的自习室.
 
 Uses Python 3 standard library plus macOS built-in `swift -` (CoreGraphics)
 and `sips` (zero third-party packages). Renders a crisp 256x256 rounded-tile
@@ -289,7 +289,7 @@ def main() -> None:
     default_output = repo_root / "windows" / "Resources" / "AppIcon.ico"
 
     parser = argparse.ArgumentParser(
-        description="Generate Windows multi-size AppIcon.ico for CatchMoon_Study."
+        description="Generate Windows multi-size AppIcon.ico for CatchMoon的自习室."
     )
     parser.add_argument(
         "input",

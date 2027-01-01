@@ -41,7 +41,7 @@ export function LogList({ logs }: { logs: Log[] }) {
   if (!logs.length) return <Nothing>暂无学习记录</Nothing>
   const sorted = [...logs].reverse().sort((a, b) => b.date.localeCompare(a.date))
   return <div className="log-list">{sorted.slice(0, count).map(l => <button key={l.id} className="log" onClick={() => show({ kind: 'log', item: l })}>
-    <SubjectTag id={l.subject}/><span>{l.title}<small>{l.date === today ? '今天' : fmt(l.date)} · {l.focused ? '番茄专注' : '手动记录'}</small></span>
+    <SubjectTag id={l.subject}/><span>{l.title}<small>{l.date === today ? '今天' : fmt(l.date)} · {l.focused ? '番茄专注' : l.id.startsWith('vf-time-') ? '刷词同步' : '手动记录'}</small></span>
     {l.focused ? <Timer size={15}/> : <Clock3 size={15}/>} {duration(l.minutes)}<Pencil size={14}/>
   </button>)}{sorted.length > count && <button className="link more" onClick={() => setCount(count + 20)}>更多记录 <ChevronDown size={15}/></button>}</div>
 }

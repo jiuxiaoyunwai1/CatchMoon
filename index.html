@@ -1,12 +1,88 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-site="study">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#fbf7f1" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="CatChMoon" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
     <link rel="icon" href="/icons/palette.png" type="image/png" />
-    <link rel="apple-touch-icon" href="/touch-icon.png" />
-    <title>CatchMoon_Study</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/touch-icon.png" />
+    <title>CatchMoon Study</title>
+    <script>
+    (() => {
+      try {
+        const r = document.documentElement;
+        let t = localStorage.getItem("catchmoon:theme:v1");
+        if (t !== "dark" && t !== "light") {
+          const raw0 = localStorage.getItem("yantu.22408.v1");
+          if (raw0) {
+            const d0 = JSON.parse(raw0);
+            if (d0 && typeof d0.dark === "boolean") {
+              t = d0.dark ? "dark" : "light";
+              localStorage.setItem("catchmoon:theme:v1", t);
+            }
+          }
+        }
+        if (t !== "dark" && t !== "light") return;
+        r.dataset.theme = t;
+        r.style.colorScheme = t;
+        const bg = localStorage.getItem("catchmoon:bg:" + t) || (t === "dark" ? "#181526" : "#fbf7f1");
+        r.style.backgroundColor = bg;
+        const m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute("content", bg);
+        const raw = localStorage.getItem("yantu.22408.v1");
+        if (raw) {
+          const d = JSON.parse(raw);
+          if (d && typeof d === "object" && d.dark !== (t === "dark")) {
+            d.dark = (t === "dark");
+            localStorage.setItem("yantu.22408.v1", JSON.stringify(d));
+          }
+        }
+      } catch {}
+    })();
+    </script>
+    <script>
+    (() => {
+      const rewrite = raw => {
+        try {
+          const u = new URL(raw, location.href);
+          if (u.hostname === "math.catchmoon.cn" && (u.pathname === "/study" || u.pathname === "/")) {
+            return "/math/" + u.search + u.hash;
+          }
+          if (u.origin === location.origin && u.pathname === "/api/auth/vocab") {
+            return "/vocab/" + u.search + u.hash;
+          }
+          if (u.origin === location.origin && u.pathname === "/api/auth/math") {
+            return "/math/" + u.search + u.hash;
+          }
+          if (u.origin === location.origin && (u.pathname.startsWith("/math/") || u.pathname.startsWith("/vocab/"))) {
+            return u.pathname + u.search + u.hash;
+          }
+        } catch {}
+        return null;
+      };
+      const isStandalone = () =>
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.matchMedia("(display-mode: fullscreen)").matches ||
+        window.navigator.standalone === true;
+      document.addEventListener("click", e => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const a = e.target && e.target.closest && e.target.closest("a[href]");
+        if (!a) return;
+        const next = rewrite(a.getAttribute("href"));
+        if (!next) return;
+        a.setAttribute("href", next);
+        if (isStandalone()) {
+          e.preventDefault();
+          location.assign(next);
+        }
+      }, true);
+    })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

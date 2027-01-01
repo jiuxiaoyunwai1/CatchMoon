@@ -223,7 +223,7 @@ final class WebContainerView: NSView, WKScriptMessageHandler, WKUIDelegate, WKNa
     ) {
         let alert = NSAlert()
         alert.alertStyle = .informational
-        alert.messageText = "CatchMoon的自习室"
+        alert.messageText = "CatChMoon"
         alert.informativeText = message
         alert.addButton(withTitle: "好")
 
@@ -243,7 +243,7 @@ final class WebContainerView: NSView, WKScriptMessageHandler, WKUIDelegate, WKNa
     ) {
         let alert = NSAlert()
         alert.alertStyle = .informational
-        alert.messageText = "CatchMoon的自习室"
+        alert.messageText = "CatChMoon"
         alert.informativeText = message
         alert.addButton(withTitle: "确定")
         alert.addButton(withTitle: "取消")

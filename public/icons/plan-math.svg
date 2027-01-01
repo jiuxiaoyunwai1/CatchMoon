@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="112" viewBox="0 0 124 112">
+ <defs>
+  <filter id="pencil" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+   <feTurbulence type="fractalNoise" baseFrequency=".34" numOctaves="3" seed="12" result="paper"/>
+   <feDisplacementMap in="SourceGraphic" in2="paper" scale="1.6" xChannelSelector="R" yChannelSelector="B" result="sketch"/>
+   <feColorMatrix in="paper" values="0 0 0 0 0.35 0 0 0 0 0.24 0 0 0 0 0.17 .65 0 0 0 -.23" result="grain"/>
+   <feComposite in="grain" in2="sketch" operator="atop"/>
+  </filter>
+  <pattern id="hatch" width="5" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(34)">
+   <path d="M1 0v8m2-4v4" stroke="#425e76" stroke-width=".9" opacity=".25"/>
+  </pattern>
+  <path id="shine" d="M0-7Q1-1 5 0Q1 1 0 7Q-1 1-5 0Q-1-1 0-7" fill="#f7cb77" stroke="#b57c40" stroke-width="1.2"/>
+ </defs>
+ <ellipse cx="62" cy="99" rx="48" ry="5" fill="#425e76" opacity=".11"/>
+ <g filter="url(#pencil)" stroke="#425e76" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+
+  <use href="#shine" x="12" y="45"/><use href="#shine" x="102" y="19"/>
+  <g transform="rotate(-8 60 60)">
+   <path fill="#a2c9df" fill-rule="evenodd" d="M24 13Q25 9 29 13L105 91q3 4-2 4H22q-4 0-3-5ZM39 48l-1 31h31Z"/>
+   <path fill="url(#hatch)" fill-rule="evenodd" d="M24 13 20 94h85ZM39 48l-1 31h31Z"/>
+   <path d="M27 21l-4 69h73" stroke="#ecf6ff" fill="none"/>
+   <path d="M32 94v-8m8 8v-4m8 4v-8m8 8v-4m8 4v-8m8 8v-4m8 4v-8M21 80h8m-8-8h5m-4-8h8m-8-8h5m-5-8h8m-7-8h5" stroke-width="1.7"/>
+  </g>
+  <g transform="rotate(36 70 54)" stroke="#865d41">
+    <path d="M63 21V9q7-5 14 0v12" fill="#e49889"/>
+    <path d="M63 21h14v61L70 98l-7-16Z" fill="#ffdfa3"/>
+    <path d="M63 21h14v60l-4 2-4-3-6 2Z" fill="#f6bf6c"/>
+    <path d="M68 22v55" stroke="#fff3c0" stroke-width="3"/>
+    <path d="M74 22v57" stroke-width="1.4"/>
+    <path d="M67 91h6l-3 7Z" fill="#534637"/>
+    <rect x="62" y="15" width="16" height="7" rx="1.5" fill="#e5e8dc"/>
+  </g>
+ </g>
+</svg>

@@ -118,17 +118,17 @@ export function downloadCalendar(time: string) {
   if (start <= now) start.setDate(start.getDate() + 1)
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
   const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CatchMoon_Study//Study Reminder//ZH',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CatchMoon//Study Reminder//ZH',
     'BEGIN:VEVENT', 'UID:daily-study@catchmoon.local', 'DTSTAMP:' + stamp,
     'DTSTART:' + dayKey(start).replace(/-/g, '') + 'T' + time.replace(':', '') + '00',
-    'DURATION:PT25M', 'RRULE:FREQ=DAILY', 'SUMMARY:CatchMoon_Study · 每日学习',
+    'DURATION:PT25M', 'RRULE:FREQ=DAILY', 'SUMMARY:CatchMoon Study · 每日学习',
     'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0S',
     'DESCRIPTION:到学习时间了，看看今天的计划吧。', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', '',
   ]
   const url = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' }))
   const link = document.createElement('a')
   link.href = url
-  link.download = 'CatchMoon_Study-daily.ics'
+  link.download = 'CatchMoon-daily.ics'
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

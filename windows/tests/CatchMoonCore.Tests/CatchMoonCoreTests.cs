@@ -632,7 +632,7 @@ public sealed class CatchMoonCoreTests : IDisposable
             cts.Token);
         Assert.Equal(System.Net.HttpStatusCode.OK, okResponse.StatusCode);
         var html = await okResponse.Content.ReadAsStringAsync(cts.Token);
-        Assert.Contains("登录成功，可以关闭此标签页并返回 CatchMoon_Study", html);
+        Assert.Contains("登录成功，可以关闭此标签页并返回 CatchMoon的自习室", html);
 
         var receivedToken = await waitTask;
         Assert.Equal("tok_valid_123", receivedToken);
